@@ -349,7 +349,7 @@ export async function executarSkill(slug: string, workflow: Workflow, opts: {
           await page.bringToFront().catch(() => undefined);
           logado = await page.evaluate(() => /SALA VIRTUAL|Ano letivo|ESCOLAS|DIA DA AULA|REGISTRO DIÁRIO|Salvar Registro|Minhas turmas/i.test(document.body.innerText)).catch(() => false);
           if (logado) break;
-          await page.waitForTimeout(15000).catch(() => undefined);
+          await page.waitForTimeout(3000).catch(() => undefined);
         }
         if (!logado) {
           const shotAbort = join(dir, 'abort-login.png');
