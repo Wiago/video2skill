@@ -14,7 +14,9 @@ function resolverValor(template: string, params: Record<string, string>): string
 
 async function executarEtapa(page: Page, workflow: Workflow, idx: number, params: Record<string, string>): Promise<void> {
   // SIGEC navega devagar (overlay de carregamento): esperar assentar antes de cada ação.
-  await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => undefined);
+  // Teto curto: o SIGEC mantém polling constante e networkidle nunca dispara —
+  // esperas longas só queimavam tempo. Esperas específicas ficam nos casos que precisam.
+  await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => undefined);
   const e = workflow.etapas[idx];
   const s = e.seletor;
   const valor = resolverValor(s.valor ?? '', params);
@@ -337,6 +339,16 @@ export async function executarSkill(slug: string, workflow: Workflow, opts: {
         } catch (e) {
           log.push(`Falha ao navegar para o início do fluxo: ${e instanceof Error ? e.message.split('\n')[0] : 'erro'}`);
         }
+      } else {
+        // Modo teste: a URL de login mostra o formulário mesmo com sessão salva;
+        // ir direto ao início do fluxo (AreaDocente) usando o cookie do perfil.
+        try {
+          const inicio = new URL('/sipfalpha/Escolaon/AreaDocente/0/51/', opts.baseUrl).toString();
+          await page.goto(inicio, { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => /SALA VIRTUAL|ESCOLAS/i.test(document.body.innerText), null, { timeout: 60000 }).catch(() => undefined);
+        } catch (e) {
+          log.push(`Falha ao navegar para o início do fluxo: ${e instanceof Error ? e.message.split('\n')[0] : 'erro'}`);
+        }
       }
     }
     // Sequência de dias numa única sessão (sem voltar ao login entre dias):
@@ -380,7 +392,7 @@ export async function executarSkill(slug: string, workflow: Workflow, opts: {
           log.push(`Etapa ${e.numero} FALHOU no dia ${dia.dia_aula}: ${err instanceof Error ? err.message.split('\n')[0] : 'erro desconhecido'} (screenshot: ${shot})`);
           return { status: 'falha', log, evidenciasDir: dir, etapaFalho: e.numero };
         }
-        await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => undefined);
+        await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => undefined);
         await page.screenshot({ path: join(dirDia, `step-${String(e.numero).padStart(2, '0')}.png`) }).catch(() => undefined);
         log.push(`Etapa ${e.numero} concluída.`);
       }
