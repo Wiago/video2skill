@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+config/app.json
+videos/*
+!videos/.gitkeep
+frames/*
+recordings/*
+output/*
+logs/*
+skills/*/evidence/
+*.log

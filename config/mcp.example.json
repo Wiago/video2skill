@@ -1,0 +1,9 @@
+{
+  "_comentario": "Exemplo para clientes MCP (Claude Desktop, OpenCode, etc.) no Windows. O Playwright MCP é iniciado sob demanda pelo cliente; o Ollama NÃO é um servidor MCP.",
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"]
+    }
+  }
+}

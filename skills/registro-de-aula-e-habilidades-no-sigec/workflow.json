@@ -1,0 +1,542 @@
+{
+  "objetivo": "Registrar a aula do dia no SIGEC e confirmar as habilidades efetivamente trabalhadas, marcando estratégias, avaliação e recursos aplicados.",
+  "sistema_identificado": "SIGEC (SGE Bravo) — Sala Virtual / Registro de Aula",
+  "pre_requisitos": [
+    "Login válido no SIGEC (a senha não é registrada nem usada pela Skill)",
+    "Ano letivo e instituição selecionáveis na Sala Virtual",
+    "Planejamento da aula criado (componente curricular, período, nº de aulas, data início/fim)",
+    "Turma definida (ex.: EFAI4AM - A)"
+  ],
+  "sistemas_envolvidos": [
+    "SIGEC (SGE Bravo)"
+  ],
+  "dados_necessarios": [
+    "ano_letivo",
+    "instituicao",
+    "turma",
+    "disciplina",
+    "periodo",
+    "dia_aula",
+    "habilidades_codigos",
+    "estrategias_metodologicas",
+    "avaliacao",
+    "recursos_didaticos",
+    "observacoes"
+  ],
+  "regras_negocio": [
+    "Cada disciplina tem dias específicos de inserção, que ficam em destaque no calendário (dias planejados); registrar somente nesses dias.",
+    "Realizar os registros de todas as disciplinas, exceto Educação Física.",
+    "Só é possível registrar após selecionar disciplina e período (o sistema busca o planejamento correspondente).",
+    "Marcar as habilidades efetivamente trabalhadas; ao fim do trimestre, todas as habilidades precisam ter sido clicadas para o sistema ficar ok.",
+    "Selecionar 3 habilidades por dia (códigos distintos), coerentes entre si — ex.: uma habilidade de produção de texto envolve produção, edição e reescrita, seguindo essa lógica; até o fim do trimestre, todas as habilidades devem ser utilizadas seguindo essa lógica de encadeamento.",
+    "O campo de observações do professor pode ficar vazio.",
+    "O registro só está concluído quando aparece a confirmação \"Registro salvo com sucesso!\".",
+    "O botão \"Outro Dia\" permite repetir o registro para o próximo dia letivo.",
+    "Estratégias metodológicas (etapa 7), tipo de avaliação (etapa 8) e recursos didáticos (etapa 9): seleção arbitrária, sem padrão de uso — variam livremente entre os dias.",
+    "Cobertura anual por disciplina: preencher todos os dias disponíveis (azuis) a partir de 12/08/2026 até o fim do ano letivo, em sequência; ao concluir uma disciplina, repetir o mesmo ciclo nas demais (exceto Educação Física)."
+  ],
+  "possiveis_erros": [
+    "\"Nenhum dia disponível\" no calendário quando o período não tem dias letivos planejados.",
+    "\"Selecione disciplina e período para continuar\" quando os selects estão vazios.",
+    "Salvar sem resposta: conferir se disciplina/período/dia estão selecionados antes de repetir.",
+    "Selecionar dia não destacado no calendário: provavelmente sem planejamento para a disciplina naquele dia."
+  ],
+  "resultado_final": "Registro de aula salvo, com a mensagem \"Registro salvo com sucesso!\" exibida na tela.",
+  "transcricao_audio": "",
+  "limitacoes": [
+    "Seletores refinados a partir dos 46 eventos DOM da gravação assistida df5fcb57 (18/12, login → Salvar Registro).",
+    "Checkboxes de habilidades não têm label acessível: a marcação depende dos códigos informados + associação visual na execução assistida.",
+    "A navegação de meses no calendário (botão ‹) deve ser conferida para o dia desejado.",
+    "A etapa \"Outro Dia\" veio do vídeo e não foi observada nesta gravação.",
+    "Plano de cadeias (plano-habilidades-lp.md) é uma proposta lógica de distribuição — as datas concretas são os dias destacados (#E0F2FE) de cada mês."
+  ],
+  "etapas": [
+    {
+      "numero": 1,
+      "timestamp_inicial": 0,
+      "timestamp_final": 4,
+      "descricao": "Selecionar \"Professor(a)\" (se a tela aparecer)",
+      "acao_observada": "SALA VIRTUAL inicial: \"Selecione uma das opções abaixo para organizarmos seu ambiente de trabalho\" com cartão Professor(a)",
+      "interpretacao": "Define o perfil de acesso ao ambiente docente",
+      "inferencia": "A sessão salva pode pular esta tela; por isso a etapa é opcional na execução.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Cartão Professor(a)",
+      "dados_entrada": {},
+      "resultado_esperado": "Ambiente do professor com Ano letivo/Instituição",
+      "resultado_observado": "Tela de seleção de ano letivo e instituição",
+      "confianca": 0.85,
+      "opcional": true,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\skills\\registro-de-aula-e-habilidades-no-sigec\\evidence\\run-2026-12-18T20-00-08-541Z\\step-01-ERRO.png",
+      "seletor": {
+        "estrategia": "getByText",
+        "valor": "Professor(a)"
+      }
+    },
+    {
+      "numero": 2,
+      "timestamp_inicial": 0,
+      "timestamp_final": 8,
+      "descricao": "Na Sala Virtual, selecionar ano letivo e instituição e clicar em ACESSAR",
+      "acao_observada": "Após o login, cliques em \"Professor(a)\", botão \"ACESSAR\" e link \"Acessar\" (AreaDocente)",
+      "interpretacao": "",
+      "inferencia": "A entrada usa a área do docente; selects de Ano letivo/Instituição carregam após progresso da página (Instituição começa como \"Aguarde...\").",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Selects Ano letivo e Instituição; botão ACESSAR",
+      "dados_entrada": {
+        "ano_letivo": "2026",
+        "instituicao": "ESCOLA MUNICIPAL PROFESSORA CREMILDA MARIA SANTANA DE OLIVEIRA"
+      },
+      "resultado_esperado": "Após carregar, selecionar Ano letivo e Instituição e clicar ACESSAR para entrar na página da escola/turma",
+      "resultado_observado": "Página da turma EFAI4AM - A é exibida",
+      "confianca": 0.85,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0004.jpg",
+      "seletor": {
+        "estrategia": "getByRole",
+        "valor": "ACESSAR",
+        "nome": "ACESSAR",
+        "role": "button"
+      }
+    },
+    {
+      "numero": 3,
+      "timestamp_inicial": 8,
+      "timestamp_final": 14,
+      "descricao": "Clicar em Acessar na turma EFAI4AM (até a tela Registro de Aula)",
+      "acao_observada": "SALA VIRTUAL > Minhas turmas: link \"Acessar\" (tag <a>, role link) da linha EFAI4AM — evidências step-02/step-03 do teste confirmam que botão não é encontrado, link é",
+      "interpretacao": "",
+      "inferencia": "Na lista de turmas o acesso é um link estilizado como botão; usar role link (confirmado pela gravação assistida: tag=a).",
+      "informacao_desconhecida": "A página transitória com \"DOCR v2\" é apenas intermediária; não é necessária uma etapa de clique nela.",
+      "elemento_utilizado": "Botão Acessar da linha da turma",
+      "dados_entrada": {
+        "turma": "EFAI4AM - A"
+      },
+      "resultado_esperado": "Tela Registro de Aula com abas PLANEJAMENTO e REGISTRO",
+      "resultado_observado": "Página Registro de Aula exibida, aba PLANEJAMENTO ativa",
+      "confianca": 0.9,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\skills\\registro-de-aula-e-habilidades-no-sigec\\evidence\\run-2026-12-18T19-59-03-655Z\\step-02-ERRO.png",
+      "seletor": {
+        "estrategia": "getByRole",
+        "valor": "Acessar",
+        "nome": "Acessar",
+        "role": "link"
+      }
+    },
+    {
+      "numero": 4,
+      "timestamp_inicial": 14,
+      "timestamp_final": 18,
+      "descricao": "Clicar em DOCR v2 (se a página transitória da turma aparecer)",
+      "acao_observada": "Na página da turma (Escola/EFAI4AM-A), o atalho \"DOCR v2\" leva ao RegistroDocrV2; em algumas sessões o sistema avança direto ao Registro de Aula sem exigir o clique",
+      "interpretacao": "Ponte entre a página da turma e o módulo de registro",
+      "inferencia": "Etapa opcional: se a sessão já cair no Registro de Aula, é ignorada sem erro.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Texto DOCR v2",
+      "dados_entrada": {},
+      "resultado_esperado": "RegistroDocrV2 com abas PLANEJAMENTO e REGISTRO",
+      "resultado_observado": "Tela Turma / Registro de Aula com abas PLANEJAMENTO e REGISTRO",
+      "confianca": 0.8,
+      "opcional": true,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\skills\\registro-de-aula-e-habilidades-no-sigec\\evidence\\run-2026-12-18T20-02-34-494Z\\step-04-ERRO.png",
+      "seletor": {
+        "estrategia": "getByText",
+        "valor": "DOCR v2"
+      }
+    },
+    {
+      "numero": 5,
+      "timestamp_inicial": 18,
+      "timestamp_final": 22,
+      "descricao": "Clicar na aba REGISTRO (Turma / Registro de Aula)",
+      "acao_observada": "Na tela Registro de Aula, abas PLANEJAMENTO (ativa, com CONFIGURAÇÃO DA AULA) e REGISTRO; clique no link REGISTRO abre o REGISTRO DIÁRIO DE AULA (eventos DOM da gravação assistida)",
+      "interpretacao": "Troca do planejamento para o registro diário da aula",
+      "inferencia": "Sem este clique, a tela mostra COMPONENTE CURRICULAR/PERÍODO do planejamento — não os selects DISCIPLINA/PERÍODO do registro diário.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Link REGISTRO",
+      "dados_entrada": {},
+      "resultado_esperado": "Painel REGISTRO DIÁRIO DE AULA com selects Disciplina e Período",
+      "resultado_observado": "Painel Registro Diário de Aula exibido",
+      "confianca": 0.9,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\skills\\registro-de-aula-e-habilidades-no-sigec\\evidence\\run-2026-12-18T20-04-13-649Z\\step-04.png",
+      "seletor": {
+        "estrategia": "getByRole",
+        "valor": "REGISTRO",
+        "nome": "REGISTRO",
+        "role": "link"
+      }
+    },
+    {
+      "numero": 6,
+      "timestamp_inicial": 18,
+      "timestamp_final": 24,
+      "descricao": "Selecionar a Disciplina e aguardar o carregamento",
+      "acao_observada": "Cursor sobre a aba REGISTRO ao lado de PLANEJAMENTO; painel CONFIGURAÇÃO DA AULA visível",
+      "interpretacao": "",
+      "inferencia": " O select não tem label associado: o runner localiza o <select> pelo texto da opção inicial (\"Escolha a disciplina/período\") e seleciona por label/valor da opção (confirmado no teste).",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Aba REGISTRO",
+      "dados_entrada": {
+        "disciplina": "Língua Portuguesa"
+      },
+      "resultado_esperado": "Disciplina selecionada; aguardar a página terminar de carregar antes do Período",
+      "resultado_observado": "Painel REGISTRO DIÁRIO DE AULA com selects Disciplina e Período",
+      "confianca": 0.9,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0010.jpg",
+      "seletor": {
+        "estrategia": "getByLabel",
+        "valor": "disciplina",
+        "nome": "Disciplina"
+      }
+    },
+    {
+      "numero": 7,
+      "timestamp_inicial": 27,
+      "timestamp_final": 30,
+      "descricao": "Selecionar o Período",
+      "acao_observada": "Select PERÍODO com opções 1º/2º/3º Trimestre (valor 2 observado na gravação assistida); sistema busca o planejamento (\"Buscando planejamento...\")",
+      "interpretacao": "O período define quais dias destacados e habilidades previstas serão carregados",
+      "inferencia": "Selecionar a disciplina antes do período, aguardando o carregamento entre as duas seleções (a página mostra barra de progresso). O select não tem label associado: o runner localiza o <select> pelo texto da opção inicial (\"Escolha a disciplina/período\") e seleciona por label/valor da opção (confirmado no teste).",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Select Período",
+      "dados_entrada": {
+        "periodo": "2º Trimestre"
+      },
+      "resultado_esperado": "Período selecionado e calendário de dias letivos carregado",
+      "resultado_observado": "Calendário DIA DA AULA exibido com dias destacados",
+      "confianca": 0.85,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0016.jpg",
+      "seletor": {
+        "estrategia": "getByLabel",
+        "valor": "periodo",
+        "nome": "Período"
+      }
+    },
+    {
+      "numero": 8,
+      "timestamp_inicial": 24,
+      "timestamp_final": 30,
+      "descricao": "Selecionar Disciplina e Período e aguardar o planejamento carregar",
+      "acao_observada": "Select DISCIPLINA com valor de opção 1077 (Língua Portuguesa) e select PERÍODO com valor 2 (2º Trimestre); sistema busca o planejamento",
+      "interpretacao": "",
+      "inferencia": "Os selects aceitam o valor da opção (value) ou o texto visível (label); o runner tenta label e depois valor.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Selects Disciplina e Período",
+      "dados_entrada": {
+        "disciplina": "Língua Portuguesa",
+        "periodo": "2º Trimestre"
+      },
+      "resultado_esperado": "Sistema busca o planejamento e libera o calendário de dias letivos",
+      "resultado_observado": "Seção DIA DA AULA com calendário de Agosto/2026",
+      "confianca": 0.85,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0016.jpg",
+      "seletor": {
+        "estrategia": "getByLabel",
+        "valor": "disciplina",
+        "nome": "Disciplina"
+      }
+    },
+    {
+      "numero": 9,
+      "timestamp_inicial": 30,
+      "timestamp_final": 38,
+      "descricao": "Selecionar no calendário um dia em destaque (dia planejado da disciplina)",
+      "acao_observada": "Calendário DIA DA AULA: dias disponíveis/planejados em azul-claro (#E0F2FE); dias já registrados em verde-claro (#DCFCE7) com ponto indicador — ex. agosto/2026: registrados 11 e 12; disponíveis 4, 5, 18, 19, 25 e 26",
+      "interpretacao": "",
+      "inferencia": "O runner navega os meses com ‹/› até o mês/ano do parâmetro dia_aula (dd/mm/aaaa) e clica o dia com fundo #E0F2FE (disponível); dias verdes #DCFCE7 já estão registrados.",
+      "informacao_desconhecida": "Se um dia verde for selecionado, o sistema pode recusar ou duplicar — conferir a cor antes de salvar.",
+      "elemento_utilizado": "Calendário DIA DA AULA",
+      "dados_entrada": {
+        "dia_aula": "12/08/2026"
+      },
+      "resultado_esperado": "Selecionar um dia azul ainda não registrado (nunca um dia verde)",
+      "resultado_observado": "Tabela HABILIDADES PREVISTAS — CONFIRMAR APLICAÇÃO é exibida",
+      "confianca": 0.85,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0020.jpg",
+      "seletor": {
+        "estrategia": "diaCalendario",
+        "valor": "{{dia_aula}}"
+      }
+    },
+    {
+      "numero": 10,
+      "timestamp_inicial": 38,
+      "timestamp_final": 54,
+      "descricao": "Selecionar 3 habilidades do dia (códigos distintos), coerentes entre si",
+      "acao_observada": "Três checkboxes de habilidades marcados (inputs na tabela Código/Descrição/Aplicada, sem label acessível capturado)",
+      "interpretacao": "",
+      "inferencia": "Seleção por linha: para marcar uma habilidade, clicar no checkbox que está na mesma linha do seu código (confirmado pelo usuário). A automação localiza a linha pelo texto do código e marca o checkbox dela.",
+      "informacao_desconhecida": "Os códigos da cadeia do dia vêm do parâmetro habilidades_codigos (3 códigos coerentes); conferir na tela se as 3 linhas corretas foram marcadas.",
+      "elemento_utilizado": "Checkbox da coluna Aplicada, na mesma linha do código da habilidade",
+      "dados_entrada": {
+        "habilidades_codigos": "EF15LP04SA, EF15LP05SA, EF15LP06SA"
+      },
+      "resultado_esperado": "Exatamente 3 habilidades marcadas no dia, formando uma cadeia lógica (ex.: produção de texto → produção, edição e reescrita); ao longo do trimestre, todas as habilidades são utilizadas seguindo essa lógica",
+      "resultado_observado": "Três habilidades marcadas em verde na lista",
+      "confianca": 0.85,
+      "opcional": false,
+      "necessita_revisao_humana": true,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0024.jpg",
+      "seletor": {
+        "estrategia": "linhaCodigo",
+        "valor": "{{habilidades_codigos}}"
+      }
+    },
+    {
+      "numero": 11,
+      "timestamp_inicial": 54,
+      "timestamp_final": 56,
+      "descricao": "Selecionar estratégias metodológicas de forma arbitrária (sem padrão de uso)",
+      "acao_observada": "Marcados nesta gravação: Exposição Dialogada e Leitura de texto coletiva (arbitrários, sem padrão)",
+      "interpretacao": "",
+      "inferencia": "Variar as estratégias a cada dia (rodízio sem repetir o mesmo par em dias seguidos): ex. Exposição Dialogada+Leitura coletiva → Descrição no quadro+Exercícios de Fixação → Trabalhos em grupos+Leitura individual.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Checkboxes de Estratégia Metodológica",
+      "dados_entrada": {
+        "estrategias_metodologicas": "{{estrategias_metodologicas}}"
+      },
+      "resultado_esperado": "Qualquer subconjunto de estratégias pode ser marcado; não há padrão nem obrigação de repetir de uma a duas por dia",
+      "resultado_observado": "Três estratégias marcadas",
+      "confianca": 0.8,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0028.jpg",
+      "seletor": {
+        "estrategia": "getByText",
+        "valor": "{{estrategias_metodologicas}}"
+      }
+    },
+    {
+      "numero": 12,
+      "timestamp_inicial": 56,
+      "timestamp_final": 58,
+      "descricao": "Selecionar o tipo de Avaliação de forma arbitrária (sem padrão de uso)",
+      "acao_observada": "Clicar no texto do tipo de avaliação escolhido no parâmetro avaliacao (ex.: \"Avaliação Formativa – através da observação continua...\", vista na gravação assistida; \"Avaliação Somativa\" no vídeo)",
+      "interpretacao": "",
+      "inferencia": "Arbitrária: se o tipo parametrizado não existe na lista do dia (ex.: só Diagnóstica no 3º trimestre), o runner marca a primeira opção do painel AVALIAÇÃO.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Checkbox de Avaliação",
+      "dados_entrada": {
+        "avaliacao": "Avaliação Formativa"
+      },
+      "resultado_esperado": "Qualquer tipo de avaliação pode ser marcado; sem padrão entre os dias (igual às etapas 7 e 9)",
+      "resultado_observado": "Avaliação Somativa marcada",
+      "confianca": 0.8,
+      "opcional": true,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0028.jpg",
+      "seletor": {
+        "estrategia": "getByText",
+        "valor": "{{avaliacao}}"
+      }
+    },
+    {
+      "numero": 13,
+      "timestamp_inicial": 58,
+      "timestamp_final": 62,
+      "descricao": "Selecionar recursos didáticos de forma arbitrária (sem padrão de uso)",
+      "acao_observada": "Marcados nesta gravação: Livro Didático e Material Impresso (arbitrários, sem padrão)",
+      "interpretacao": "",
+      "inferencia": "Os checkboxes de recursos não devem ser preenchidos via fill (são checkboxes): clicar no texto do recurso marca cada um dos itens do parâmetro recursos_didaticos (lista separada por vírgulas).",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Labels dos recursos (clicar no texto marca o checkbox ao lado — eventos da gravação assistida)",
+      "dados_entrada": {
+        "recursos_didaticos": "(arbitrário — exemplos possíveis: Livro Didático; Material Impresso; Filmes, Vídeos, Documentários; Livro Paradidático; Projetor / Computador)"
+      },
+      "resultado_esperado": "Qualquer subconjunto de recursos pode ser marcado; não há padrão nem obrigação de repetir de uma a duas por dia",
+      "resultado_observado": "Livro Didático e Material Impresso marcados",
+      "confianca": 0.6,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0032.jpg",
+      "seletor": {
+        "estrategia": "getByText",
+        "valor": "{{recursos_didaticos}}"
+      }
+    },
+    {
+      "numero": 14,
+      "timestamp_inicial": 62,
+      "timestamp_final": 64,
+      "descricao": "Observações do Professor (opcional — deixado vazio no vídeo)",
+      "acao_observada": "Área \"Digite suas observações aqui.\" com 0 caracteres",
+      "interpretacao": "",
+      "inferencia": "",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Textarea Observações do Professor",
+      "dados_entrada": {
+        "observacoes": ""
+      },
+      "resultado_esperado": "Observação registrada quando informada",
+      "resultado_observado": "Campo vazio (0 caracteres); salvamento prossegue — regra confirmada pelo usuário: observações podem ficar vazias",
+      "confianca": 0.95,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0032.jpg",
+      "seletor": {
+        "estrategia": "getByPlaceholder",
+        "valor": "Digite suas observações aqui."
+      }
+    },
+    {
+      "numero": 15,
+      "timestamp_inicial": 64,
+      "timestamp_final": 66,
+      "descricao": "Salvar o registro e aguardar a confirmação",
+      "acao_observada": "Botão azul de salvar exibe \"Salvando...\" e canto superior direito mostra o aviso verde",
+      "interpretacao": "",
+      "inferencia": "Criação: botão \"Salvar Registro\". Edição de dia já salvo: botão \"Atualizar Registro\" (desabilitado até haver alteração) — o runner aceita os dois pelo termo \"Registro\".",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Botão Salvar",
+      "dados_entrada": {},
+      "resultado_esperado": "Mensagem \"Registro salvo com sucesso!\"",
+      "resultado_observado": "Aviso verde \"Registro salvo com sucesso!\" exibido",
+      "confianca": 0.95,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0032.jpg",
+      "seletor": {
+        "estrategia": "getByRole",
+        "valor": "Registro",
+        "nome": "Registro",
+        "role": "button"
+      }
+    },
+    {
+      "numero": 16,
+      "timestamp_inicial": 66,
+      "timestamp_final": 73,
+      "descricao": "Voltar ao calendário pelo botão \"Outro Dia\"",
+      "acao_observada": "Após salvar, clicar em \"Outro Dia\" (`← Outro Dia`) para retornar ao calendário DIA DA AULA",
+      "interpretacao": "",
+      "inferencia": "Correção do usuário: ao final é preciso retornar ao calendário E ir para o próximo dia disponível.",
+      "informacao_desconhecida": "Não clicado nesta gravação assistida (veio do vídeo); confirmar na execução assistida.",
+      "elemento_utilizado": "Botão Outro Dia (retorno) e calendário DIA DA AULA",
+      "dados_entrada": {},
+      "resultado_esperado": "Calendário exibido com os dias verdes (registrados) e azuis (disponíveis)",
+      "resultado_observado": "Retorno ao calendário confirmado no teste (etapa final)",
+      "confianca": 0.85,
+      "opcional": false,
+      "necessita_revisao_humana": true,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0037.jpg",
+      "seletor": {
+        "estrategia": "getByText",
+        "valor": "Outro Dia"
+      }
+    },
+    {
+      "numero": 17,
+      "timestamp_inicial": 70,
+      "timestamp_final": 73,
+      "descricao": "Selecionar o próximo dia azul disponível no calendário",
+      "acao_observada": "No calendário, clicar o primeiro dia com fundo azul-claro (#E0F2FE) ainda não registrado (verde #DCFCE7 = já registrado)",
+      "interpretacao": "Dia seguinte registrável da disciplina no período",
+      "inferencia": "Encadeia o próximo registro sem escolher data manualmente: o runner localiza o primeiro dia azul na ordem visual do calendário.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Célula do próximo dia destacado (#E0F2FE)",
+      "dados_entrada": {
+        "dia_aula": "@proximo"
+      },
+      "resultado_esperado": "Próximo dia disponível selecionado, com suas habilidades previstas carregadas",
+      "resultado_observado": "Dia selecionado e lista de habilidades do dia exibida",
+      "confianca": 0.8,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0037.jpg",
+      "seletor": {
+        "estrategia": "diaCalendario",
+        "valor": "@proximo"
+      }
+    }
+  ],
+  "nome_processo": "Registro de aula e habilidades no SIGEC",
+  "parametros": [
+    {
+      "nome": "ano_letivo",
+      "descricao": "Ano letivo na Sala Virtual (ex.: 2026)",
+      "obrigatorio": true
+    },
+    {
+      "nome": "instituicao",
+      "descricao": "Instituição de ensino (ex.: ESCOLA MUNICIPAL PROFESSORA CREMILDA MARIA SANTANA DE OLIVEIRA)",
+      "obrigatorio": true
+    },
+    {
+      "nome": "turma",
+      "descricao": "Turma (ex.: EFAI4AM - A)",
+      "obrigatorio": true
+    },
+    {
+      "nome": "disciplina",
+      "descricao": "Disciplina/habilidade (ex.: Língua Portuguesa)",
+      "obrigatorio": true
+    },
+    {
+      "nome": "periodo",
+      "descricao": "Período (ex.: 2º Trimestre)",
+      "obrigatorio": true
+    },
+    {
+      "nome": "dia_aula",
+      "descricao": "Dia letivo no calendário (ex.: 12/08/2026)",
+      "obrigatorio": true
+    },
+    {
+      "nome": "habilidades_codigos",
+      "descricao": "Códigos das habilidades aplicadas, separados por vírgula (ex.: EF15LP04SA, EF15LP05SA, EF15LP06SA)",
+      "obrigatorio": true
+    },
+    {
+      "nome": "estrategias_metodologicas",
+      "descricao": "Estratégias aplicadas, separadas por vírgula (ex.: Exposição Dialogada, Descrição de conteúdo no quadro, Exercícios de Fixação)",
+      "obrigatorio": false
+    },
+    {
+      "nome": "avaliacao",
+      "descricao": "Tipo de avaliação aplicada (ex.: Avaliação Somativa)",
+      "obrigatorio": false
+    },
+    {
+      "nome": "recursos_didaticos",
+      "descricao": "Recursos didáticos usados, separados por vírgula (ex.: Livro Didático, Material Impresso)",
+      "obrigatorio": false
+    },
+    {
+      "nome": "observacoes",
+      "descricao": "Observações do professor (opcional; no vídeo foi deixado vazio)",
+      "obrigatorio": false
+    }
+  ],
+  "versao": 31
+}
