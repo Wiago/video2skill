@@ -1,7 +1,7 @@
 # Registro de aula e habilidades no SIGEC
 
 > Skill gerada automaticamente pelo Video2Skill a partir de uma gravação de tela.
-> **Status: rascunho — revise cada etapa no editor antes de considerar validada.** Versão 32.
+> **Status: rascunho — revise cada etapa no editor antes de considerar validada.** Versão 33.
 
 ## Descrição
 Registrar a aula do dia no SIGEC e confirmar as habilidades efetivamente trabalhadas, marcando estratégias, avaliação e recursos aplicados.
@@ -100,7 +100,16 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Calendário DIA DA AULA exibido com dias destacados
 - **Confiança da IA:** 0.85
 
-### 8. Selecionar no calendário um dia em destaque (dia planejado da disciplina)
+### 8. Selecionar Disciplina e Período e aguardar o planejamento carregar
+- **Timestamp:** 30s – 38s
+- **Ação observada:** Re-seleção de Disciplina/Período dispara a busca do planejamento ("Buscando planejamento...") e monta o calendário DIA DA AULA
+- **Elemento:** Selects Disciplina e Período
+- **Dados de entrada:** disciplina, periodo
+- **Resultado esperado:** Planejamento carregado e calendário DIA DA AULA exibido
+- **Resultado observado:** Calendário com dias destacados exibido
+- **Confiança da IA:** 0.85
+
+### 9. Selecionar no calendário um dia em destaque (dia planejado da disciplina)
 - **Timestamp:** 30s – 38s
 - **Ação observada:** Calendário DIA DA AULA: dias disponíveis/planejados em azul-claro (#E0F2FE); dias já registrados em verde-claro (#DCFCE7) com ponto indicador — ex. agosto/2026: registrados 11 e 12; disponíveis 4, 5, 18, 19, 25 e 26
 - **Elemento:** Calendário DIA DA AULA
@@ -109,7 +118,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Tabela HABILIDADES PREVISTAS — CONFIRMAR APLICAÇÃO é exibida
 - **Confiança da IA:** 0.85
 
-### 9. Selecionar 3 habilidades do dia (códigos distintos), coerentes entre si
+### 10. Selecionar 3 habilidades do dia (códigos distintos), coerentes entre si
 - **Timestamp:** 38s – 54s
 - **Ação observada:** Três checkboxes de habilidades marcados (inputs na tabela Código/Descrição/Aplicada, sem label acessível capturado)
 - **Elemento:** Checkbox da coluna Aplicada, na mesma linha do código da habilidade
@@ -118,7 +127,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Três habilidades marcadas em verde na lista
 - **Confiança da IA:** 0.85 — **necessita revisão humana**
 
-### 10. Selecionar estratégias metodológicas de forma arbitrária (sem padrão de uso)
+### 11. Selecionar estratégias metodológicas de forma arbitrária (sem padrão de uso)
 - **Timestamp:** 54s – 56s
 - **Ação observada:** Marcados nesta gravação: Exposição Dialogada e Leitura de texto coletiva (arbitrários, sem padrão)
 - **Elemento:** Checkboxes de Estratégia Metodológica
@@ -127,7 +136,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Três estratégias marcadas
 - **Confiança da IA:** 0.80
 
-### 11. Selecionar o tipo de Avaliação de forma arbitrária (sem padrão de uso)
+### 12. Selecionar o tipo de Avaliação de forma arbitrária (sem padrão de uso)
 - **Timestamp:** 56s – 58s
 - **Ação observada:** Clicar no texto do tipo de avaliação escolhido no parâmetro avaliacao (ex.: "Avaliação Formativa – através da observação continua...", vista na gravação assistida; "Avaliação Somativa" no vídeo)
 - **Elemento:** Checkbox de Avaliação
@@ -136,7 +145,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Avaliação Somativa marcada
 - **Confiança da IA:** 0.80
 
-### 12. Selecionar recursos didáticos de forma arbitrária (sem padrão de uso)
+### 13. Selecionar recursos didáticos de forma arbitrária (sem padrão de uso)
 - **Timestamp:** 58s – 62s
 - **Ação observada:** Marcados nesta gravação: Livro Didático e Material Impresso (arbitrários, sem padrão)
 - **Elemento:** Labels dos recursos (clicar no texto marca o checkbox ao lado — eventos da gravação assistida)
@@ -145,7 +154,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Livro Didático e Material Impresso marcados
 - **Confiança da IA:** 0.60
 
-### 13. Observações do Professor (opcional — deixado vazio no vídeo)
+### 14. Observações do Professor (opcional — deixado vazio no vídeo)
 - **Timestamp:** 62s – 64s
 - **Ação observada:** Área "Digite suas observações aqui." com 0 caracteres
 - **Elemento:** Textarea Observações do Professor
@@ -154,7 +163,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Campo vazio (0 caracteres); salvamento prossegue — regra confirmada pelo usuário: observações podem ficar vazias
 - **Confiança da IA:** 0.95
 
-### 14. Salvar o registro e aguardar a confirmação
+### 15. Salvar o registro e aguardar a confirmação
 - **Timestamp:** 64s – 66s
 - **Ação observada:** Botão azul de salvar exibe "Salvando..." e canto superior direito mostra o aviso verde
 - **Elemento:** Botão Salvar
@@ -163,7 +172,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Aviso verde "Registro salvo com sucesso!" exibido
 - **Confiança da IA:** 0.95
 
-### 15. Voltar ao calendário pelo botão "Outro Dia"
+### 16. Voltar ao calendário pelo botão "Outro Dia"
 - **Timestamp:** 66s – 73s
 - **Ação observada:** Após salvar, clicar em "Outro Dia" (`← Outro Dia`) para retornar ao calendário DIA DA AULA
 - **Elemento:** Botão Outro Dia (retorno) e calendário DIA DA AULA
@@ -172,7 +181,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Resultado observado:** Retorno ao calendário confirmado no teste (etapa final)
 - **Confiança da IA:** 0.85 — **necessita revisão humana**
 
-### 16. Selecionar o próximo dia azul disponível no calendário
+### 17. Selecionar o próximo dia azul disponível no calendário
 - **Timestamp:** 70s – 73s
 - **Ação observada:** No calendário, clicar o primeiro dia com fundo azul-claro (#E0F2FE) ainda não registrado (verde #DCFCE7 = já registrado)
 - **Elemento:** Célula do próximo dia destacado (#E0F2FE)
@@ -201,6 +210,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - Painel REGISTRO DIÁRIO DE AULA com selects Disciplina e Período
 - Disciplina selecionada; aguardar a página terminar de carregar antes do Período
 - Período selecionado e calendário de dias letivos carregado
+- Planejamento carregado e calendário DIA DA AULA exibido
 - Selecionar um dia azul ainda não registrado (nunca um dia verde)
 - Exatamente 3 habilidades marcadas no dia, formando uma cadeia lógica (ex.: produção de texto → produção, edição e reescrita); ao longo do trimestre, todas as habilidades são utilizadas seguindo essa lógica
 - Qualquer subconjunto de estratégias pode ser marcado; não há padrão nem obrigação de repetir de uma a duas por dia

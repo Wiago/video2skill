@@ -109,13 +109,40 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
       const [, diaS, mesS, anoS] = m;
       const alvo = Number(anoS) * 12 + Number(mesS);
       const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-      // O calendário só é montado após "Buscando planejamento...": esperar aparecer.
-      await page.waitForFunction((nomes) => new RegExp(`(${nomes.join('|')})\\s+\\d{4}`, 'i').test(document.body.innerText), MESES, { timeout: 60000 }).catch(() => undefined);
+      // O calendário só é montado após "Buscando planejamento..." (e pode montar sob demanda ao rolar):
+      // trazer a seção DIA DA AULA para a vista e esperar o TÍTULO do calendário
+      // (elemento cujo texto é exatamente "Mês AAAA") — regex no corpo inteiro casava outros meses da página.
+      // A seção pode nem existir no DOM antes da rolagem: rolar janela/contêineres até o título aparecer.
+      for (let tentativa = 0; tentativa < 30; tentativa++) {
+        // Sessão REST expirada: a busca do planejamento responde "precisa estar logado"
+        // e a tela mostra "Nenhum planejamento encontrado" — falhar rápido com a orientação.
+        const vazio = await page.evaluate(() => /Nenhum planejamento encontrado/i.test(document.body.innerText)).catch(() => false);
+        if (vazio) throw new Error('diaCalendario: nenhum planejamento retornou (sessão do SIGEC expirada — rode em modo assistida com login manual na janela)');
+        const achou = await page.evaluate((nomes) => {
+          const rx = new RegExp(`^(${nomes.join('|')})\\s+\\d{4}$`, 'i');
+          const h = [...document.querySelectorAll('*')].find((el) => rx.test(el.textContent?.trim() ?? '') && (el as HTMLElement).offsetParent !== null);
+          if (h) { h.scrollIntoView({ block: 'center' }); return true; }
+          const secao = [...document.querySelectorAll('*')].find((el) => (el.textContent?.trim() ?? '') === 'DIA DA AULA');
+          secao?.scrollIntoView({ block: 'center' });
+          window.scrollBy(0, 700);
+          for (const el of document.querySelectorAll('*')) {
+            const hEl = el as HTMLElement;
+            if (hEl.scrollHeight > hEl.clientHeight + 40) hEl.scrollTop += 700;
+          }
+          return false;
+        }, MESES).catch(() => false);
+        if (achou) break;
+        await page.waitForTimeout(1000).catch(() => undefined);
+      }
       for (let i = 0; i < 24; i++) {
         const atual = await page.evaluate((nomes) => {
-          const t = document.body.innerText;
-          const rx = new RegExp(`(${nomes.join('|')})\\s+(\\d{4})`, 'i').exec(t);
-          return rx ? nomes.findIndex((n) => n.toLowerCase() === rx[1].toLowerCase()) + 1 + Number(rx[2]) * 12 : null;
+          const rx = new RegExp(`^(${nomes.join('|')})\\s+(\\d{4})$`, 'i');
+          const h = [...document.querySelectorAll('*')]
+            .filter((el) => rx.test(el.textContent?.trim() ?? '') && (el as HTMLElement).offsetParent !== null)
+            .sort((a, b) => a.childElementCount - b.childElementCount)[0];
+          if (!h) return null;
+          const m2 = rx.exec(h.textContent?.trim() ?? '');
+          return m2 ? nomes.findIndex((n) => n.toLowerCase() === m2[1].toLowerCase()) + 1 + Number(m2[2]) * 12 : null;
         }, MESES).catch(() => null);
         if (atual === null) { await page.waitForTimeout(2000); continue; }
         if (atual === alvo) break;
@@ -124,6 +151,8 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
         await btn.click({ timeout: 10000 }).catch(() => undefined);
         await page.waitForTimeout(800);
       }
+      await page.waitForFunction((dia) => [...document.querySelectorAll('button,td,div,span,a')]
+        .some((el) => el.childElementCount <= 2 && el.textContent?.trim() === dia), diaS.replace(/^0/, ''), { timeout: 30000 }).catch(() => undefined);
       const clicou = await page.evaluate((dia) => {
         const células = [...document.querySelectorAll('button,td,div,span,a')]
           .filter((el) => el.childElementCount <= 2 && el.textContent?.trim() === dia);
@@ -392,7 +421,9 @@ export async function executarSkill(slug: string, workflow: Workflow, opts: {
           log.push(`Etapa ${e.numero} FALHOU no dia ${dia.dia_aula}: ${err instanceof Error ? err.message.split('\n')[0] : 'erro desconhecido'} (screenshot: ${shot})`);
           return { status: 'falha', log, evidenciasDir: dir, etapaFalho: e.numero };
         }
-        await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => undefined);
+        // Pós-etapa: o SIGEC busca o planejamento via AJAX após os selects —
+        // dar tempo de assentar (networkidle pode não disparar pelo polling da página).
+        await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => undefined);
         await page.screenshot({ path: join(dirDia, `step-${String(e.numero).padStart(2, '0')}.png`) }).catch(() => undefined);
         log.push(`Etapa ${e.numero} concluída.`);
       }

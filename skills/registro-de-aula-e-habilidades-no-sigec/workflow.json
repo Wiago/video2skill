@@ -233,6 +233,33 @@
       "numero": 8,
       "timestamp_inicial": 30,
       "timestamp_final": 38,
+      "descricao": "Selecionar Disciplina e Período e aguardar o planejamento carregar",
+      "acao_observada": "Re-seleção de Disciplina/Período dispara a busca do planejamento (\"Buscando planejamento...\") e monta o calendário DIA DA AULA",
+      "interpretacao": "Etapa de confirmação: garante o carregamento do planejamento antes do calendário",
+      "inferencia": "A seleção via JS pode não disparar a busca do SIGEC; repetir a seleção (selectOption) assegura o carregamento.",
+      "informacao_desconhecida": "",
+      "elemento_utilizado": "Selects Disciplina e Período",
+      "dados_entrada": {
+        "disciplina": "{{disciplina}}",
+        "periodo": "{{periodo}}"
+      },
+      "resultado_esperado": "Planejamento carregado e calendário DIA DA AULA exibido",
+      "resultado_observado": "Calendário com dias destacados exibido",
+      "confianca": 0.85,
+      "opcional": false,
+      "necessita_revisao_humana": false,
+      "aprovado": true,
+      "screenshot": "C:\\Users\\henri\\OneDrive\\Documentos\\Projeto Padrão\\Video2Skill\\frames\\2f977f84-9f12-4c7d-959d-96cde7f019f2\\frame-0016.jpg",
+      "seletor": {
+        "estrategia": "getByLabel",
+        "valor": "disciplina",
+        "nome": "Disciplina"
+      }
+    },
+    {
+      "numero": 9,
+      "timestamp_inicial": 30,
+      "timestamp_final": 38,
       "descricao": "Selecionar no calendário um dia em destaque (dia planejado da disciplina)",
       "acao_observada": "Calendário DIA DA AULA: dias disponíveis/planejados em azul-claro (#E0F2FE); dias já registrados em verde-claro (#DCFCE7) com ponto indicador — ex. agosto/2026: registrados 11 e 12; disponíveis 4, 5, 18, 19, 25 e 26",
       "interpretacao": "",
@@ -255,7 +282,7 @@
       }
     },
     {
-      "numero": 9,
+      "numero": 10,
       "timestamp_inicial": 38,
       "timestamp_final": 54,
       "descricao": "Selecionar 3 habilidades do dia (códigos distintos), coerentes entre si",
@@ -280,7 +307,7 @@
       }
     },
     {
-      "numero": 10,
+      "numero": 11,
       "timestamp_inicial": 54,
       "timestamp_final": 56,
       "descricao": "Selecionar estratégias metodológicas de forma arbitrária (sem padrão de uso)",
@@ -305,7 +332,7 @@
       }
     },
     {
-      "numero": 11,
+      "numero": 12,
       "timestamp_inicial": 56,
       "timestamp_final": 58,
       "descricao": "Selecionar o tipo de Avaliação de forma arbitrária (sem padrão de uso)",
@@ -330,7 +357,7 @@
       }
     },
     {
-      "numero": 12,
+      "numero": 13,
       "timestamp_inicial": 58,
       "timestamp_final": 62,
       "descricao": "Selecionar recursos didáticos de forma arbitrária (sem padrão de uso)",
@@ -355,7 +382,7 @@
       }
     },
     {
-      "numero": 13,
+      "numero": 14,
       "timestamp_inicial": 62,
       "timestamp_final": 64,
       "descricao": "Observações do Professor (opcional — deixado vazio no vídeo)",
@@ -380,7 +407,7 @@
       }
     },
     {
-      "numero": 14,
+      "numero": 15,
       "timestamp_inicial": 64,
       "timestamp_final": 66,
       "descricao": "Salvar o registro e aguardar a confirmação",
@@ -405,7 +432,7 @@
       }
     },
     {
-      "numero": 15,
+      "numero": 16,
       "timestamp_inicial": 66,
       "timestamp_final": 73,
       "descricao": "Voltar ao calendário pelo botão \"Outro Dia\"",
@@ -428,7 +455,7 @@
       }
     },
     {
-      "numero": 16,
+      "numero": 17,
       "timestamp_inicial": 70,
       "timestamp_final": 73,
       "descricao": "Selecionar o próximo dia azul disponível no calendário",
@@ -511,5 +538,5 @@
       "obrigatorio": false
     }
   ],
-  "versao": 32
+  "versao": 33
 }
