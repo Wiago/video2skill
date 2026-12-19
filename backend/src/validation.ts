@@ -5,16 +5,23 @@ const texto = (def = '') => z.preprocess((v) => v ?? undefined, z.coerce.string(
 const lista = () => z.preprocess((v) => {
   if (v == null) return undefined;
   if (typeof v === 'string') return v.split(/\n|;/).map((s) => s.trim()).filter(Boolean);
-  return v;
+  if (Array.isArray(v)) return v.filter((item) => item != null);
+  // Escalar (número/booleano) vira item único; objeto não dá item — nunca reprovar o lote.
+  if (typeof v === 'number' || typeof v === 'boolean') return [String(v)];
+  return undefined;
 }, z.array(z.coerce.string()).default([]));
-// Números "sujos" do modelo: "10s", "10-15s", "85%" → extrai o primeiro número.
-const numerico = () => z.preprocess((v) => {
+// Números "sujos" do modelo: "10s", "10-15s", "85%", "mm:ss" → número; sem dígitos/objeto → padrão (def).
+// O .catch interno é essencial: o .default externo não pega o undefined devolvido pelo preprocess.
+const numerico = (def = 0) => z.preprocess((v) => {
   if (typeof v === 'string') {
-    const m = /-?\d+(?:[.,]\d+)?/.exec(v.trim());
+    const texto = v.trim();
+    const mmss = /(\d+):(\d{1,2})/.exec(texto);
+    if (mmss) return Number(mmss[1]) * 60 + Number(mmss[2]);
+    const m = /-?\d+(?:[.,]\d+)?/.exec(texto);
     return m ? Number(m[0].replace(',', '.')) : undefined;
   }
   return v;
-}, z.coerce.number());
+}, z.coerce.number().catch(def));
 
 export const ESTRATEGIAS = ['goto', 'getByRole', 'getByLabel', 'getByPlaceholder', 'getByText', 'css', 'linhaCodigo', 'diaCalendario'] as const;
 export const seletorSchema = z.object({
@@ -38,7 +45,7 @@ export const etapaSchema = z.object({
   dados_entrada: z.preprocess((v) => v ?? {}, z.record(z.any()).default({}).transform((v) => Object.fromEntries(Object.entries(v).map(([k, val]) => [k, String(val ?? '')])))),
   resultado_esperado: texto(),
   resultado_observado: texto(),
-  confianca: numerico().default(0.5).transform((v) => v > 1 ? (v <= 100 ? v / 100 : 1) : Math.max(0, v)),
+  confianca: numerico(0.5).default(0.5).transform((v) => v > 1 ? (v <= 100 ? v / 100 : 1) : Math.max(0, v)),
   opcional: z.preprocess((v) => typeof v === 'boolean' ? v : false, z.boolean().default(false)),
   necessita_revisao_humana: z.boolean().default(true),
   aprovado: z.boolean().nullable().default(null),

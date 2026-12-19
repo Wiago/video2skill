@@ -145,6 +145,42 @@ describe('timestamps "sujos" do modelo de texto', () => {
   });
 });
 
+describe('falhas residuais de schema vistas no log (pós-coerção)', () => {
+  it('string sem dígitos/objeto em numérico vira padrão, não reprova a etapa', () => {
+    const r = analiseSchema.parse({
+      objetivo: 'Teste', regras_negocio: 123, possiveis_erros: {},
+      etapas: [{
+        numero: 1, timestamp_inicial: '', timestamp_final: {}, confianca: 'abc',
+        descricao: 'Acessa o sistema',
+        seletor: { estrategia: 'getByText', valor: 'OK' },
+      }],
+    });
+    expect(r.etapas[0].timestamp_inicial).toBe(0);
+    expect(r.etapas[0].timestamp_final).toBe(0);
+    expect(r.etapas[0].confianca).toBeCloseTo(0.5);
+    expect(r.regras_negocio).toEqual(['123']);
+    expect(r.possiveis_erros).toEqual([]);
+  });
+
+  it('timestamp mm:ss é convertido para segundos', () => {
+    const r = analiseSchema.parse({
+      objetivo: 'Teste',
+      etapas: [{
+        numero: 1, timestamp_inicial: '00:10', timestamp_final: '1:30',
+        descricao: 'Acessa o sistema',
+        seletor: { estrategia: 'getByText', valor: 'OK' },
+      }],
+    });
+    expect(r.etapas[0].timestamp_inicial).toBe(10);
+    expect(r.etapas[0].timestamp_final).toBe(90);
+  });
+
+  it('lista com null filtra o item em vez de virar a string "null"', () => {
+    const r = analiseSchema.parse({ objetivo: 'Teste', pre_requisitos: ['a', 1, null] });
+    expect(r.pre_requisitos).toEqual(['a', '1']);
+  });
+});
+
 describe('helpers puros do ai-analyzer', () => {
   it('extrairJSON tolera cercas de código e texto ao redor', () => {
     expect(extrairJSON('```json\n{"a":1}\n```')).toEqual({ a: 1 });
