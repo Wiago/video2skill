@@ -47,12 +47,47 @@ async function chat(prompt: string, imagensB64: string[], modelo: string, numPre
   return j.message?.content ?? '';
 }
 
-/** Extrai o primeiro bloco {...} da resposta do modelo (tolera cercas de código e texto ao redor). */
+/**
+ * Extrai o primeiro objeto {...} da resposta do modelo, com varredura sensível a strings:
+ * ignora texto/2º objeto depois do fim, escapa controles literais dentro de strings
+ * e fecha a estrutura quando a saída foi truncada (corte de tokens). Tolerâncias limitadas
+ * ao que o log evidencia — vírgula faltando continua erro (a divisão de lotes cobre).
+ */
 export function extrairJSON(bruto: string): unknown {
   const limpo = bruto.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
   const inicio = limpo.indexOf('{');
-  const fim = limpo.lastIndexOf('}');
-  return JSON.parse(inicio >= 0 && fim > inicio ? limpo.slice(inicio, fim + 1) : limpo) as unknown;
+  if (inicio < 0) return JSON.parse(limpo) as unknown;
+  const aberturas: string[] = [];
+  let emString = false;
+  let escape = false;
+  let saida = '';
+  for (let i = inicio; i < limpo.length; i++) {
+    const ch = limpo[i];
+    if (emString) {
+      if (escape) { saida += ch; escape = false; continue; }
+      if (ch === '\\') { saida += ch; escape = true; continue; }
+      if (ch === '"') { saida += ch; emString = false; continue; }
+      if (ch < ' ') { saida += ch === '\n' ? '\\n' : ch === '\r' ? '\\r' : ch === '\t' ? '\\t' : `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`; continue; }
+      saida += ch;
+      continue;
+    }
+    if (ch === '"') { emString = true; saida += ch; continue; }
+    if (ch === '{' || ch === '[') { aberturas.push(ch); saida += ch; continue; }
+    if (ch === '}' || ch === ']') {
+      const topo = aberturas[aberturas.length - 1];
+      if ((ch === '}' && topo === '{') || (ch === ']' && topo === '[')) {
+        aberturas.pop();
+        saida += ch;
+        if (aberturas.length === 0) return JSON.parse(saida) as unknown;
+      } else saida += ch; // fechamento desencontrado: deixa o JSON.parse acusar
+      continue;
+    }
+    saida += ch;
+  }
+  // Fim sem fechar: saída truncada — fecha string/estrutura para aproveitar o que veio.
+  if (emString) saida += escape ? '\\\\"' : '"';
+  while (aberturas.length) saida += aberturas.pop() === '{' ? '}' : ']';
+  return JSON.parse(saida) as unknown;
 }
 
 async function chatJSON(prompt: string, modelo: string, numPredict = 4000): Promise<unknown> {

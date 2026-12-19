@@ -187,6 +187,24 @@ describe('helpers puros do ai-analyzer', () => {
     expect(extrairJSON('resposta: {"b":2} fim')).toEqual({ b: 2 });
     expect(() => extrairJSON('sem json')).toThrow();
   });
+  it('extrairJSON pega só o primeiro objeto (lixo/2º objeto depois do fim)', () => {
+    expect(extrairJSON('{"a":1}{"b":2}')).toEqual({ a: 1 });
+    expect(extrairJSON('{"a":{"b":2}} nota} solta')).toEqual({ a: { b: 2 } });
+  });
+  it('extrairJSON escapa quebra de linha literal dentro de string', () => {
+    expect(extrairJSON('{"a":"linha1\nlinha2\tfim"}')).toEqual({ a: 'linha1\nlinha2\tfim' });
+  });
+  it('extrairJSON fecha JSON truncado no meio (corte de tokens)', () => {
+    expect(extrairJSON('{"etapas":[{"descricao":"abc')).toEqual({ etapas: [{ descricao: 'abc' }] });
+    expect(extrairJSON('{"a":[1,2')).toEqual({ a: [1, 2] });
+  });
+  it('extrairJSON ignora chaves dentro de strings', () => {
+    expect(extrairJSON('{"a":"} não fecha {[["} resto')).toEqual({ a: '} não fecha {[[' });
+    expect(extrairJSON('{"a":"aspas \\" e } aqui"}')).toEqual({ a: 'aspas " e } aqui' });
+  });
+  it('extrairJSON não inventa vírgula: erro de sintaxe do modelo continua erro', () => {
+    expect(() => extrairJSON('{"a":[1 2]}')).toThrow();
+  });
   it('dividirComando respeita caminhos com aspas e espaços', () => {
     expect(dividirComando('"C:\\Program Files\\whisper\\main.exe" -m modelo.bin')).toEqual(['C:\\Program Files\\whisper\\main.exe', '-m', 'modelo.bin']);
     expect(dividirComando('whisper --model tiny')).toEqual(['whisper', '--model', 'tiny']);
