@@ -56,6 +56,8 @@ export function extrairJSON(bruto: string): unknown {
 }
 
 async function chatJSON(prompt: string, modelo: string, numPredict = 4000): Promise<unknown> {
+  // Sem gramática: rodada comparativa com format:'json' piorou (revisões 15→19,
+  // confiança 0,47→0,38) — a divisão recursiva de lotes já cobre as falhas.
   return extrairJSON(await chat(prompt, [], modelo, numPredict));
 }
 
@@ -107,15 +109,11 @@ async function descreverFrame(frame: FrameInfo, modeloVisao: string, anterior = 
       logger.aviso(`Frame ${frame.timestamp_seg}s: legenda estruturada falhou com ${modelo} (${e instanceof Error ? e.message.slice(0, 100) : 'erro'}); ${modelo === candidatos[candidatos.length - 1] ? 'usando moondream.' : 'tentando próximo modelo.'}`);
     }
   }
-  {
-    logger.aviso(`Frame ${frame.timestamp_seg}s: legenda estruturada falhou em todos os modelos (${ultimoErro instanceof Error ? ultimoErro.message.slice(0, 100) : 'erro'}); usando moondream.`);
-    // Última reserva: moondream descreve em texto livre.
-    // Fallback rico (2-3 frases): em vídeos onde o qwen quebra a gramática, é o moondream
-    // que alimenta a estruturação — frase única jogava fora botões/campos/ação.
-    const promptFallback = `Descreva esta captura de tela de um sistema web em português, em 2-3 frases curtas cobrindo: sistema e página atual; botões e campos visíveis com seus textos literais; ação provável do usuário. ${anterior ? `Frame anterior: ${anterior}. Diga também o que mudou desde ele.` : ''} Não invente textos que não aparecem.`;
-    const texto = await chat(promptFallback, [img], 'moondream', 400);
-    return texto.trim().slice(0, 700);
-  }
+  // Última reserva: moondream descreve em texto livre (2-3 frases com botões/campos/ação).
+  logger.aviso(`Frame ${frame.timestamp_seg}s: legenda estruturada falhou em todos os modelos (${ultimoErro instanceof Error ? ultimoErro.message.slice(0, 100) : 'erro'}); usando moondream.`);
+  const promptFallback = `Descreva esta captura de tela de um sistema web em português, em 2-3 frases curtas cobrindo: sistema e página atual; botões e campos visíveis com seus textos literais; ação provável do usuário. ${anterior ? `Frame anterior: ${anterior}. Diga também o que mudou desde ele.` : ''} Não invente textos que não aparecem.`;
+  const texto = await chat(promptFallback, [img], 'moondream', 400);
+  return texto.trim().slice(0, 700);
 }
 
 const promptEstrutura = (trechos: Array<{ ts: number; origem: string; descricao: string }>, transcricao: string, anteriores: string[] = []) => `

@@ -37,7 +37,8 @@ const STATUS_LABEL: Record<string, string> = {
   enviado: 'Enviado — aguardando análise', processando: 'Processando frames…', frames_extraidos: 'Frames extraídos',
   analisando: 'Analisando com IA…', analisado: 'Analisado — revise as etapas', skill_gerada: 'Skill gerada (rascunho)', erro: 'Erro',
 };
-const SENSIVEIS = ['pagamento', 'pagar', 'excluir', 'exclusao', 'remover', 'enviar', 'transfer', 'senha', 'deletar', 'apagar'];
+// Mesma lista do backend (validation.ts etapaSensivel) — manter sincronizada.
+const SENSIVEIS = ['pagamento', 'pagar', 'excluir', 'exclusao', 'remover', 'enviar', 'finalizar compra', 'transfer', 'senha', 'deletar', 'apagar'];
 const etapaSensivel = (e: Etapa) => SENSIVEIS.some((s) => `${e.descricao} ${e.acao_observada} ${e.elemento_utilizado}`.toLowerCase().includes(s));
 
 const ABAS: Array<[Aba, string]> = [

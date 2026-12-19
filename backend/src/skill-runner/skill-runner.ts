@@ -368,26 +368,17 @@ export async function executarSkill(slug: string, workflow: Workflow, opts: {
           return { status: 'falha', log, evidenciasDir: dir };
         }
         log.push('Sessão detectada (Sala Virtual). Prosseguindo com as etapas.');
-        // O perfil persistente restaura a última página (ex.: Registro profundo), onde o
-        // ACESSAR da etapa 1 não existe. Voltar ao início do fluxo (AreaDocente) antes das etapas.
-        try {
-          const inicio = new URL('/sipfalpha/Escolaon/AreaDocente/0/51/', opts.baseUrl).toString();
-          log.push(`Navegando para o início do fluxo: ${inicio}`);
-          await page.goto(inicio, { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => /SALA VIRTUAL|ESCOLAS/i.test(document.body.innerText), null, { timeout: 60000 }).catch(() => undefined);
-        } catch (e) {
-          log.push(`Falha ao navegar para o início do fluxo: ${e instanceof Error ? e.message.split('\n')[0] : 'erro'}`);
-        }
-      } else {
-        // Modo teste: a URL de login mostra o formulário mesmo com sessão salva;
-        // ir direto ao início do fluxo (AreaDocente) usando o cookie do perfil.
-        try {
-          const inicio = new URL('/sipfalpha/Escolaon/AreaDocente/0/51/', opts.baseUrl).toString();
-          await page.goto(inicio, { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => /SALA VIRTUAL|ESCOLAS/i.test(document.body.innerText), null, { timeout: 60000 }).catch(() => undefined);
-        } catch (e) {
-          log.push(`Falha ao navegar para o início do fluxo: ${e instanceof Error ? e.message.split('\n')[0] : 'erro'}`);
-        }
+      }
+      // Início do fluxo (AreaDocente) nos dois modos: no assistido, o perfil persistente
+      // pode restaurar uma página profunda sem o ACESSAR da etapa 1; no teste, a URL de
+      // login mostra o formulário mesmo com sessão salva — ir direto usando o cookie.
+      try {
+        const inicio = new URL('/sipfalpha/Escolaon/AreaDocente/0/51/', opts.baseUrl).toString();
+        log.push(`Navegando para o início do fluxo: ${inicio}`);
+        await page.goto(inicio, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await page.waitForFunction(() => /SALA VIRTUAL|ESCOLAS/i.test(document.body.innerText), null, { timeout: 60000 }).catch(() => undefined);
+      } catch (e) {
+        log.push(`Falha ao navegar para o início do fluxo: ${e instanceof Error ? e.message.split('\n')[0] : 'erro'}`);
       }
     }
     // Sequência de dias numa única sessão (sem voltar ao login entre dias):
