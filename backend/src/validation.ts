@@ -2,7 +2,19 @@ import { z } from 'zod';
 
 // Modelos locais frequentemente devolvem null em campos vazios: tratamos null como ausente.
 const texto = (def = '') => z.preprocess((v) => v ?? undefined, z.coerce.string().default(def));
-const lista = () => z.preprocess((v) => v ?? undefined, z.array(z.coerce.string()).default([]));
+const lista = () => z.preprocess((v) => {
+  if (v == null) return undefined;
+  if (typeof v === 'string') return v.split(/\n|;/).map((s) => s.trim()).filter(Boolean);
+  return v;
+}, z.array(z.coerce.string()).default([]));
+// Números "sujos" do modelo: "10s", "10-15s", "85%" → extrai o primeiro número.
+const numerico = () => z.preprocess((v) => {
+  if (typeof v === 'string') {
+    const m = /-?\d+(?:[.,]\d+)?/.exec(v.trim());
+    return m ? Number(m[0].replace(',', '.')) : undefined;
+  }
+  return v;
+}, z.coerce.number());
 
 export const ESTRATEGIAS = ['goto', 'getByRole', 'getByLabel', 'getByPlaceholder', 'getByText', 'css', 'linhaCodigo', 'diaCalendario'] as const;
 export const seletorSchema = z.object({
@@ -14,9 +26,9 @@ export const seletorSchema = z.object({
 }).describe('Seletor semântico sugerido para reproduzir a ação com Playwright');
 
 export const etapaSchema = z.object({
-  numero: z.coerce.number().default(0),
-  timestamp_inicial: z.coerce.number().default(0),
-  timestamp_final: z.coerce.number().default(0),
+  numero: numerico().default(0),
+  timestamp_inicial: numerico().default(0),
+  timestamp_final: numerico().default(0),
   descricao: texto(),
   acao_observada: texto(),
   interpretacao: texto(),
@@ -26,7 +38,7 @@ export const etapaSchema = z.object({
   dados_entrada: z.preprocess((v) => v ?? {}, z.record(z.any()).default({}).transform((v) => Object.fromEntries(Object.entries(v).map(([k, val]) => [k, String(val ?? '')])))),
   resultado_esperado: texto(),
   resultado_observado: texto(),
-  confianca: z.coerce.number().default(0.5).transform((v) => v > 1 ? (v <= 100 ? v / 100 : 1) : Math.max(0, v)),
+  confianca: numerico().default(0.5).transform((v) => v > 1 ? (v <= 100 ? v / 100 : 1) : Math.max(0, v)),
   opcional: z.preprocess((v) => typeof v === 'boolean' ? v : false, z.boolean().default(false)),
   necessita_revisao_humana: z.boolean().default(true),
   aprovado: z.boolean().nullable().default(null),

@@ -174,7 +174,7 @@ export async function estruturarLote(lote: DescricaoFrame[], ctx: ContextoLote):
   }
   const parsed = analiseSchema.safeParse(bruto);
   if (!parsed.success) {
-    logger.aviso(`JSON fora do esquema em ${lote.length} frame(s) (${parsed.error.issues.length} problemas); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
+    logger.aviso(`JSON fora do esquema em ${lote.length} frame(s) (${parsed.error.issues.length} problemas: ${parsed.error.issues.slice(0, 4).map((i) => `${i.path.join('.')}=${i.code}`).join(', ')}); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
     return falhar('A resposta do modelo de linguagem não pôde ser validada.');
   }
   const a = parsed.data;

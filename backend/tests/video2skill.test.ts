@@ -124,6 +124,24 @@ describe('integração FFmpeg — frames de vídeo real gerado', () => {
   }, 120_000);
 });
 
+describe('timestamps "sujos" do modelo de texto', () => {
+  it('aceita "10s"/"10-15s" e regras_negocio como string única', () => {
+    const r = analiseSchema.parse({
+      objetivo: 'Teste',
+      regras_negocio: 'Exige login válido',
+      etapas: [{
+        numero: 1, timestamp_inicial: '10s', timestamp_final: '10-15s', confianca: '85%',
+        descricao: 'Acessa o sistema',
+        seletor: { estrategia: 'getByText', valor: 'OK' },
+      }],
+    });
+    expect(r.etapas[0].timestamp_inicial).toBe(10);
+    expect(r.etapas[0].timestamp_final).toBe(10);
+    expect(r.etapas[0].confianca).toBeCloseTo(0.85);
+    expect(r.regras_negocio).toEqual(['Exige login válido']);
+  });
+});
+
 describe('helpers puros do ai-analyzer', () => {
   it('extrairJSON tolera cercas de código e texto ao redor', () => {
     expect(extrairJSON('```json\n{"a":1}\n```')).toEqual({ a: 1 });
