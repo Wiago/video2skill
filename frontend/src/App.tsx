@@ -291,7 +291,7 @@ export default function App() {
               <p className="small">ou escolha o arquivo abaixo. O vídeo original é preservado localmente e nada é analisado sem o seu comando.</p>
               <input type="file" accept=".mp4,.webm,.mov,video/*" style={{ maxWidth: 420, margin: '10px auto' }}
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) void enviarArquivo(f).catch(falhar); e.target.value = ''; }} />
-              {uploadPct !== null && <div><div className="progress"><div style={{ width: `${uploadPct}%` }} /></div><p className="small">Enviando… {uploadPct}%</p></div>}
+              {uploadPct !== null && <div><div className="progress"><div style={{ transform: `scaleX(${uploadPct / 100})` }} /></div><p className="small">Enviando… {uploadPct}%</p></div>}
             </div>
           </>
         )}
@@ -328,7 +328,7 @@ export default function App() {
               </div>
               {!videos.length && <p className="muted">Nenhum vídeo enviado. Vá em “Enviar vídeo”.</p>}
               {videoAtual && <p className="small muted">{videoAtual.nome_original} · {MB(videoAtual.tamanho)}{videoAtual.duracao_seg ? ` · ${videoAtual.duracao_seg.toFixed(1)}s` : ''} · {STATUS_LABEL[videoAtual.status] ?? videoAtual.status}{videoAtual.erro ? ` · ${videoAtual.erro}` : ''}</p>}
-              {job && <><div className="progress"><div style={{ width: `${job.percentual}%` }} /></div><p className="small">{job.etapa} ({job.percentual}%)</p></>}
+              {job && <><div className="progress"><div style={{ transform: `scaleX(${job.percentual / 100})` }} /></div><p className="small">{job.etapa} ({job.percentual}%)</p></>}
               <div className="row" style={{ marginTop: 12 }}>
                 <button onClick={() => void processar()} disabled={!videoSel || rodando}>1. Processar frames (FFmpeg)</button>
                 <button className="ok" onClick={() => void analisar()} disabled={!videoSel || !frames.length || rodando}>2. Analisar com IA local (Ollama)</button>
