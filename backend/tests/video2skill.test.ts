@@ -58,6 +58,9 @@ describe('geração de SKILL.md e script', () => {
       expect(md).toContain(s);
     }
     expect(md).toContain('decisão humana explícita');
+    // Frontmatter obrigatório p/ discovery da skill (name + description)
+    expect(md.startsWith('---\nname: cadastrar-fornecedor\n')).toBe(true);
+    expect(md).toContain('description: "Cadastrar fornecedor');
   });
   it('script usa seletores semânticos e guarda etapa sensível', () => {
     const ts = montarScriptPlaywright(workflow);

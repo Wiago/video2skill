@@ -105,9 +105,13 @@ export default function App() {
   }, []);
 
   const carregarDetalheVideo = useCallback(async (id: string) => {
-    const r = await api<{ video: Video; job: Job | null; frames: Frame[] }>(`/api/videos/${id}`);
+    // Em paralelo: detalhe e análise são independentes (sem waterfall).
+    const [r, a] = await Promise.all([
+      api<{ video: Video; job: Job | null; frames: Frame[] }>(`/api/videos/${id}`),
+      api<{ analise: Workflow }>(`/api/videos/${id}/analise`).catch(() => null),
+    ]);
     setFrames(r.frames); setJob(r.job);
-    try { const a = await api<{ analise: Workflow }>(`/api/videos/${id}/analise`); setAnalise(a.analise); } catch { setAnalise(null); }
+    setAnalise(a?.analise ?? null);
   }, []);
 
   useEffect(() => { void carregarVideos().catch(falhar); void carregarSkills().catch(() => undefined); void carregarDiag(); void carregarLogs(); }, [carregarVideos, carregarSkills, carregarDiag, carregarLogs]);
@@ -118,7 +122,8 @@ export default function App() {
     if (!job || !['processando', 'analisando'].includes(job.status)) return;
     const t = setInterval(() => { void carregarDetalheVideo(videoSel).catch(() => undefined); void carregarVideos().catch(() => undefined); }, 2500);
     return () => clearInterval(t);
-  }, [videoSel, job?.status, job?.percentual, carregarDetalheVideo, carregarVideos]);
+    // Só status (boleano derivado): percentual mudando não recria o intervalo.
+  }, [videoSel, job?.status, carregarDetalheVideo, carregarVideos]);
 
   async function enviarArquivo(file: File) {
     const ext = file.name.toLowerCase().split('.').pop();

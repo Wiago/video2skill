@@ -40,7 +40,11 @@ export function montarSkillMd(w: Workflow): string {
     etapaSensivel(e) ? '- ⚠️ **Etapa sensível:** exige confirmação humana explícita antes de executar.' : '',
   ].filter(Boolean).join('\n')).join('\n\n');
   const lista = (arr: string[]) => arr.length ? arr.map((x) => `- ${x}`).join('\n') : '- Não identificado na gravação — revisar manualmente.';
-  return `# ${w.nome_processo}
+  // Frontmatter YAML (name+description): é o mecanismo de disparo/discovery da skill
+  // em clientes compatíveis — sem ele a skill não é descoberta por contexto.
+  const descricaoFront = (w.objetivo || w.nome_processo).replace(/"/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const frontmatter = `---\nname: ${slugify(w.nome_processo)}\ndescription: "${descricaoFront} Use quando o usuário pedir para reproduzir ou registrar esse processo, mesmo sem citar o nome da skill."\n---\n\n`;
+  return `${frontmatter}# ${w.nome_processo}
 
 > Skill gerada automaticamente pelo Video2Skill a partir de uma gravação de tela.
 > **Revise cada etapa no editor antes de executar; validar é decisão humana explícita.** Versão ${w.versao}.
@@ -81,6 +85,8 @@ Se uma etapa falhar, interrompa, registre screenshot e mensagem observada, e sol
 ## Critérios de sucesso
 - ${w.resultado_final || 'Resultado final observado na gravação.'}
 - Todas as etapas aprovadas pelo usuário no editor.
+
+Etapas executáveis: \`workflow.json\` (mesma pasta); script gerado em \`scripts/executar.ts\`.
 `;
 }
 
