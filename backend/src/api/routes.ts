@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import express, { type Response } from 'express';
@@ -60,10 +60,7 @@ router.get('/mcp', (_req, res) => res.json(infoMcp()));
 mkdirSync(PATHS.videos, { recursive: true });
 const upload = multer({
   storage: multer.diskStorage({
-    destination: (_req, file, cb) => {
-      const dir = join(PATHS.videos, (file as unknown as { _v2sId?: string })._v2sId ?? '');
-      cb(null, PATHS.videos);
-    },
+    destination: (_req, _file, cb) => cb(null, PATHS.videos),
     filename: (req, file, cb) => {
       const id = (req as unknown as { _v2sId?: string })._v2sId ?? randomUUID();
       cb(null, `${id}${extname(file.originalname).toLowerCase()}`);
@@ -129,6 +126,7 @@ router.delete('/videos/:id', (req, res) => {
   db.prepare('DELETE FROM videos WHERE id=?').run(v.id);
   rmSync(join(PATHS.videos, v.id), { recursive: true, force: true });
   rmSync(join(PATHS.frames, v.id), { recursive: true, force: true });
+  jobs.delete(v.id);
   res.json({ ok: true });
 });
 
@@ -136,9 +134,10 @@ router.delete('/videos/:id', (req, res) => {
 router.post('/videos/:id/processar', async (req, res) => {
   const v = db.prepare('SELECT * FROM videos WHERE id=?').get(req.params.id) as VideoRow | undefined;
   if (!v) return res.status(404).json({ erro: 'Vídeo não encontrado' });
-  res.status(202).json({ id: v.id, status: 'processando', mensagem: 'Processamento iniciado. Acompanhe o progresso nas consultas ao vídeo.' });
+  if (['processando', 'analisando'].includes(jobs.get(v.id)?.status ?? '')) return res.status(409).json({ erro: 'Já existe um job em andamento para este vídeo.' });
   setJob(v.id, { status: 'processando', percentual: 5, etapa: 'Iniciando FFmpeg' });
   db.prepare("UPDATE videos SET status='processando', erro=NULL WHERE id=?").run(v.id);
+  res.status(202).json({ id: v.id, status: 'processando', mensagem: 'Processamento iniciado. Acompanhe o progresso nas consultas ao vídeo.' });
   try {
     const r = await processarVideo(v.id, v.caminho, (pct, etapa) => setJob(v.id, { status: 'processando', percentual: pct, etapa }));
     db.prepare('DELETE FROM frames WHERE video_id=?').run(v.id);
@@ -159,6 +158,7 @@ router.post('/videos/:id/analisar', async (req, res) => {
   if (!v) return res.status(404).json({ erro: 'Vídeo não encontrado' });
   const frames = db.prepare('SELECT * FROM frames WHERE video_id=? ORDER BY timestamp_seg').all(v.id) as unknown as FrameRow[];
   if (!frames.length) return res.status(400).json({ erro: 'Nenhum frame extraído. Processe o vídeo primeiro (POST /videos/:id/processar).' });
+  if (['processando', 'analisando'].includes(jobs.get(v.id)?.status ?? '')) return res.status(409).json({ erro: 'Já existe um job em andamento para este vídeo.' });
   setJob(v.id, { status: 'analisando', percentual: 10, etapa: 'Enviando frames ao Ollama local' });
   try {
     const audio = join(PATHS.frames, v.id, 'audio.wav');
@@ -243,7 +243,7 @@ router.get('/skills/:id/arquivo/*', (req, res) => {
   const rel = String((req.params as unknown as Record<string, string>)['0'] ?? '').replace(/^\/+/, '');
   const destino = resolve(join(s.caminho, rel));
   const base = resolve(s.caminho);
-  if (!destino.startsWith(base) || !existsSync(destino)) return res.status(404).json({ erro: 'Arquivo não encontrado' });
+  if (!destino.startsWith(base) || !existsSync(destino) || !statSync(destino).isFile()) return res.status(404).json({ erro: 'Arquivo não encontrado' });
   res.sendFile(destino);
 });
 
@@ -276,7 +276,7 @@ router.post('/skills/:id/executar-sequencia', async (req, res) => {
     const workflow = workflowSchema.parse(JSON.parse(s.workflow_json));
     const sensiveis = workflow.etapas.filter(etapaSensivel).map((e) => e.numero);
     if (sensiveis.length && !p.data.confirmacao_humana) {
-      return res.status(409).json({ erro: `Etapas sensíveis ${sensiveis.length ? sensiveis.join(', ') : ''} exigem confirmação humana explícita.`, etapas_sensiveis: sensiveis });
+      return res.status(409).json({ erro: `Etapas sensíveis ${sensiveis.join(', ')} exigem confirmação humana explícita.`, etapas_sensiveis: sensiveis });
     }
     const resultado = await executarSkill(s.slug, workflow, {
       parametros: p.data.parametros, modo: p.data.modo, confirmacaoHumana: p.data.confirmacao_humana, baseUrl: p.data.baseUrl, dias: p.data.dias,

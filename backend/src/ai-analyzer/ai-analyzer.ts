@@ -45,11 +45,21 @@ async function chat(prompt: string, imagensB64: string[], modelo: string, numPre
   return j.message?.content ?? '';
 }
 
+/** Extrai o primeiro bloco {...} da resposta do modelo (tolera cercas de código e texto ao redor). */
+function extrairJSON(bruto: string): unknown {
+  const limpo = bruto.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  const inicio = limpo.indexOf('{');
+  const fim = limpo.lastIndexOf('}');
+  return JSON.parse(inicio >= 0 && fim > inicio ? limpo.slice(inicio, fim + 1) : limpo) as unknown;
+}
+
 async function chatJSON(prompt: string, modelo: string, numPredict = 4000): Promise<unknown> {
-  const bruto = (await chat(prompt, [], modelo, numPredict)).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
-  const inicio = bruto.indexOf('{');
-  const fim = bruto.lastIndexOf('}');
-  return JSON.parse(inicio >= 0 && fim > inicio ? bruto.slice(inicio, fim + 1) : bruto) as unknown;
+  return extrairJSON(await chat(prompt, [], modelo, numPredict));
+}
+
+/** Divide um comando com aspas (ex.: WHISPER_CMD no Windows) em executável + argumentos. */
+function dividirComando(cmd: string): string[] {
+  return [...cmd.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 }
 
 /** Transcrição local opcional via CLI whisper configurada em WHISPER_CMD. Sem ela, não inventa transcrição. */
@@ -58,7 +68,8 @@ export async function transcrever(audioPath: string | null): Promise<{ texto: st
   const cmd = process.env.WHISPER_CMD?.trim();
   if (!cmd) return { texto: '', limitacao: 'Transcrição automática não configurada (defina WHISPER_CMD). A análise usa somente as imagens.' };
   try {
-    const { stdout } = await exec(cmd.split(/\s+/)[0], [...cmd.split(/\s+/).slice(1), audioPath, '--output_format', 'txt', '--output_dir', audioPath.replace(/audio\.wav$/, '')], { timeout: 600_000 });
+    const partes = dividirComando(cmd);
+    const { stdout } = await exec(partes[0], [...partes.slice(1), audioPath, '--output_format', 'txt', '--output_dir', audioPath.replace(/audio\.wav$/, '')], { timeout: 600_000 });
     return { texto: stdout.slice(0, 20_000) };
   } catch (e) {
     return { texto: '', limitacao: `Falha ao transcrever com WHISPER_CMD: ${e instanceof Error ? e.message : 'erro desconhecido'}` };
@@ -72,10 +83,7 @@ const PROMPT_DESCREVER = 'Analise esta captura de tela de um sistema web. Respon
 async function descreverFrame(frame: FrameInfo, modeloVisao: string): Promise<string> {
   const img = readFileSync(frame.caminho).toString('base64');
   try {
-    const bruto = await chat(PROMPT_DESCREVER, [img], modeloVisao, 400, true);
-    const inicio = bruto.indexOf('{');
-    const fim = bruto.lastIndexOf('}');
-    const j = JSON.parse(inicio >= 0 && fim > inicio ? bruto.slice(inicio, fim + 1) : bruto) as Record<string, unknown>;
+    const j = extrairJSON(await chat(PROMPT_DESCREVER, [img], modeloVisao, 400, true)) as Record<string, unknown>;
     const parte = (v: unknown) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.join(', ') : '');
     return [`sistema: ${parte(j.sistema)}`, `tela: ${parte(j.tela)}`, `elementos: ${parte(j.elementos)}`, `ação: ${parte(j.acao)}`]
       .filter((s) => !s.endsWith(': ')).join(' | ').slice(0, 700);

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { ffmpegPath, PATHS } from '../config.js';
@@ -45,6 +45,10 @@ export async function processarVideo(
 ): Promise<ProcessamentoResult> {
   const dir = join(PATHS.frames, videoId);
   mkdirSync(dir, { recursive: true });
+  // Reprocessar nunca mistura frames da execução anterior (contagens podem mudar).
+  for (const f of readdirSync(dir)) {
+    if (/^frame-\d+\.jpg$/.test(f) || f === 'audio.wav') rmSync(join(dir, f), { force: true });
+  }
   onProgresso?.(5, 'Analisando duração e streams');
   const { duracaoSeg, temAudio } = await probeVideo(caminho);
   logger.info(`Vídeo ${videoId}: duração=${duracaoSeg.toFixed(1)}s áudio=${temAudio}`);
@@ -62,6 +66,9 @@ export async function processarVideo(
   await rodarFFmpeg(['-hide_banner', '-y', '-i', caminho, '-vf', `fps=1/${intervalo},scale=960:-1`, '-q:v', '3', join(dir, 'frame-%04d.jpg')]);
   const cenaDir = join(dir, 'cenas');
   mkdirSync(cenaDir, { recursive: true });
+  for (const f of readdirSync(cenaDir)) {
+    if (/^cena-\d+\.jpg$/.test(f)) rmSync(join(cenaDir, f), { force: true });
+  }
   const stderrCena = await rodarFFmpeg(['-hide_banner', '-y', '-i', caminho, '-vf',
     "select='gt(scene,0.35)',scale=960:-1,showinfo", '-vsync', 'vfr', join(cenaDir, 'cena-%04d.jpg')]);
 

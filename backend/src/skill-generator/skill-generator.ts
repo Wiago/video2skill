@@ -100,8 +100,9 @@ import { chromium } from 'playwright';
 
 const PARAMS: Record<string, string> = ${JSON.stringify(Object.fromEntries(w.parametros.map((p) => [p.nome, ''])), null, 2)};
 function valorDe(dados: Record<string, string>): string {
+  // Sem fallback para outro parâmetro: valor vazio é melhor que gravar o dado errado no campo.
   const chave = Object.keys(dados)[0];
-  return (chave && PARAMS[chave]) || Object.values(PARAMS).find(Boolean) || '';
+  return chave ? (PARAMS[chave] ?? '') : '';
 }
 
 const headless = process.env.PLAYWRIGHT_HEADLESS !== 'false';

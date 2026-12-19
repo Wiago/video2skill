@@ -64,6 +64,8 @@ describe('geração de SKILL.md e script', () => {
     expect(ts).not.toContain('etapa.dados_entrada');
     expect(ts).toContain('CONFIRMACAO_HUMANA');
     expect(ts).not.toContain('mouse.click');
+    // valorDe nunca pode cair para outro parâmetro (bug que gravou "2026" nas observações)
+    expect(ts).not.toContain('find(Boolean)');
   });
 });
 
