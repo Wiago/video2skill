@@ -57,8 +57,6 @@ export const workflowSchema = analiseSchema.extend({
 });
 export type Workflow = z.infer<typeof workflowSchema>;
 
-export const uploadSchema = z.object({ nome: z.string() }).passthrough();
-
 export const configPatchSchema = z.object({
   ollamaUrl: z.string().url().optional(),
   visionModel: z.string().min(1).optional(),
