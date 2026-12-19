@@ -7,7 +7,9 @@ import { analiseSchema, type Analise, type Etapa } from '../validation.js';
 import type { FrameInfo } from '../video-processor/video-processor.js';
 
 const exec = promisify(execFile);
-const MODELOS_VISAO = ['qwen2.5vl', 'llava', 'moondream', 'bakllava', 'llama3.2-vision', 'minicpm-v', 'gemma3'];
+// Ordem de sugestão no diagnóstico: gemma3 primeiro (sondado: grammar JSON estável e
+// leitura fiel de telas em português; qwen2.5vl quebra a gramática em telas do SIGEC).
+const MODELOS_VISAO = ['gemma3', 'qwen2.5vl', 'moondream', 'llava', 'bakllava', 'llama3.2-vision', 'minicpm-v', 'qwen3-vl'];
 
 export interface DiagnosticoOllama { online: boolean; url: string; modelos: string[]; modeloVisaoSugerido: string | null; erro?: string }
 
@@ -46,7 +48,7 @@ async function chat(prompt: string, imagensB64: string[], modelo: string, numPre
 }
 
 /** Extrai o primeiro bloco {...} da resposta do modelo (tolera cercas de código e texto ao redor). */
-function extrairJSON(bruto: string): unknown {
+export function extrairJSON(bruto: string): unknown {
   const limpo = bruto.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
   const inicio = limpo.indexOf('{');
   const fim = limpo.lastIndexOf('}');
@@ -58,7 +60,7 @@ async function chatJSON(prompt: string, modelo: string, numPredict = 4000): Prom
 }
 
 /** Divide um comando com aspas (ex.: WHISPER_CMD no Windows) em executável + argumentos. */
-function dividirComando(cmd: string): string[] {
+export function dividirComando(cmd: string): string[] {
   return [...cmd.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 }
 
@@ -81,17 +83,33 @@ export async function transcrever(audioPath: string | null): Promise<{ texto: st
 // O campo "mudanca" (vs. frame anterior) é o que permite reconstruir a sequência de ações.
 const PROMPT_DESCREVER = 'Analise esta captura de tela de um sistema web. Responda SOMENTE JSON curto, em português: {"sistema":"nome do sistema se visível","tela":"título ou nome da página atual","elementos":"principais botões e campos visíveis com seus textos literais, no máximo 20 palavras no total","mudanca":"o que mudou nesta tela em relação ao frame anterior descrito abaixo (se nenhum, escreva igual)","acao":"ação que o usuário parece estar fazendo nesta tela","confianca":0.5} Seja breve; leia os textos exatamente como aparecem; não invente textos que não aparecem; não inclua e-mails, senhas nem símbolos como @ ou #.';
 
+async function descreverEstruturado(img: string, modelo: string, anterior: string): Promise<string> {
+  const prompt = anterior ? `${PROMPT_DESCREVER}\nFrame anterior: ${anterior}` : PROMPT_DESCREVER;
+  const j = extrairJSON(await chat(prompt, [img], modelo, 650, true)) as Record<string, unknown>;
+  const parte = (v: unknown) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.join(', ') : '');
+  const texto = [`sistema: ${parte(j.sistema)}`, `tela: ${parte(j.tela)}`, `elementos: ${parte(j.elementos)}`, `mudança: ${parte(j.mudanca)}`, `ação: ${parte(j.acao)}`]
+    .filter((s) => !s.endsWith(': ')).join(' | ').slice(0, 900);
+  if (!texto) throw new Error('resposta vazia do modelo de visão');
+  return texto;
+}
+
 async function descreverFrame(frame: FrameInfo, modeloVisao: string, anterior = ''): Promise<string> {
   const img = readFileSync(frame.caminho).toString('base64');
-  try {
-    const prompt = anterior ? `${PROMPT_DESCREVER}\nFrame anterior: ${anterior}` : PROMPT_DESCREVER;
-    const j = extrairJSON(await chat(prompt, [img], modeloVisao, 650, true)) as Record<string, unknown>;
-    const parte = (v: unknown) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.join(', ') : '');
-    return [`sistema: ${parte(j.sistema)}`, `tela: ${parte(j.tela)}`, `elementos: ${parte(j.elementos)}`, `mudança: ${parte(j.mudanca)}`, `ação: ${parte(j.acao)}`]
-      .filter((s) => !s.endsWith(': ')).join(' | ').slice(0, 900);
-  } catch (e) {
-    // A gramática quebra em alguns frames; moondream descreve em texto livre como reserva.
-    logger.aviso(`Frame ${frame.timestamp_seg}s: fallback de legenda via moondream (${e instanceof Error ? e.message.slice(0, 120) : 'erro'})`);
+  // Cadeia estruturada: modelo configurado → gemma3:4b (sondado: lê telas do SIGEC com
+  // gramática JSON estável em ~2s/frame, inclusive onde o qwen2.5vl quebra em HTTP 500).
+  const candidatos = [...new Set([modeloVisao, 'gemma3:4b'])];
+  let ultimoErro: unknown;
+  for (const modelo of candidatos) {
+    try {
+      return await descreverEstruturado(img, modelo, anterior);
+    } catch (e) {
+      ultimoErro = e;
+      logger.aviso(`Frame ${frame.timestamp_seg}s: legenda estruturada falhou com ${modelo} (${e instanceof Error ? e.message.slice(0, 100) : 'erro'}); ${modelo === candidatos[candidatos.length - 1] ? 'usando moondream.' : 'tentando próximo modelo.'}`);
+    }
+  }
+  {
+    logger.aviso(`Frame ${frame.timestamp_seg}s: legenda estruturada falhou em todos os modelos (${ultimoErro instanceof Error ? ultimoErro.message.slice(0, 100) : 'erro'}); usando moondream.`);
+    // Última reserva: moondream descreve em texto livre.
     // Fallback rico (2-3 frases): em vídeos onde o qwen quebra a gramática, é o moondream
     // que alimenta a estruturação — frase única jogava fora botões/campos/ação.
     const promptFallback = `Descreva esta captura de tela de um sistema web em português, em 2-3 frases curtas cobrindo: sistema e página atual; botões e campos visíveis com seus textos literais; ação provável do usuário. ${anterior ? `Frame anterior: ${anterior}. Diga também o que mudou desde ele.` : ''} Não invente textos que não aparecem.`;
@@ -109,6 +127,74 @@ Regras: NÃO invente ações não demonstradas. Separe ação observada, interpr
 Responda SOMENTE JSON válido neste formato:
 {"objetivo":"","sistema_identificado":"","pre_requisitos":[],"sistemas_envolvidos":[],"dados_necessarios":[],"regras_negocio":[],"possiveis_erros":[],"resultado_final":"","etapas":[{"numero":1,"timestamp_inicial":0,"timestamp_final":0,"descricao":"","acao_observada":"","interpretacao":"","inferencia":"","informacao_desconhecida":"","elemento_utilizado":"","dados_entrada":{},"resultado_esperado":"","resultado_observado":"","confianca":0.5,"necessita_revisao_humana":true,"seletor":{"estrategia":"getByText","valor":"","nome":"","role":""}}]}
 No campo seletor.estrategia use EXATAMENTE UM destes valores (sem barras nem texto extra): goto, getByRole, getByLabel, getByPlaceholder, getByText, css.`;
+
+function etapaRevisao(frame: FrameInfo, motivo: string): Etapa {
+  return {
+    numero: 0, timestamp_inicial: frame.timestamp_seg, timestamp_final: frame.timestamp_seg,
+    descricao: 'Frame aguardando revisão humana', acao_observada: '', interpretacao: '',
+    inferencia: '', informacao_desconhecida: motivo,
+    elemento_utilizado: '', dados_entrada: {}, resultado_esperado: '', resultado_observado: '',
+    confianca: 0, necessita_revisao_humana: true, aprovado: null, opcional: false, screenshot: frame.caminho,
+    seletor: { estrategia: 'getByText', valor: '' },
+  };
+}
+
+export interface DescricaoFrame { frame: FrameInfo; descricao: string }
+
+export interface ContextoLote {
+  destino: Etapa[];
+  texto: string;
+  modeloTexto: string;
+  registrarBase: (a: Analise) => void;
+  /** Seam de teste: substitui a chamada real ao modelo de linguagem. */
+  chamarModelo?: (prompt: string, modelo: string, lote: DescricaoFrame[]) => Promise<unknown>;
+}
+
+/**
+ * Estrutura um lote de descrições em etapas. Falha de parse/schema divide o lote ao meio
+ * (a saída do modelo local trunca/malforma em lotes maiores); placeholder de revisão só
+ * quando um frame isolado falha — nunca descarta frame silenciosamente.
+ */
+export async function estruturarLote(lote: DescricaoFrame[], ctx: ContextoLote): Promise<void> {
+  const falhar = async (motivo: string): Promise<void> => {
+    if (lote.length > 1) {
+      const meio = Math.ceil(lote.length / 2);
+      await estruturarLote(lote.slice(0, meio), ctx);
+      await estruturarLote(lote.slice(meio), ctx);
+      return;
+    }
+    ctx.destino.push(...lote.map((d) => etapaRevisao(d.frame, motivo)));
+  };
+  let bruto: unknown;
+  try {
+    const anteriores = ctx.destino.slice(-3).map((e) => `[${e.timestamp_inicial}s] ${e.descricao}`);
+    const prompt = promptEstrutura(lote.map((d) => ({ ts: d.frame.timestamp_seg, origem: d.frame.origem === 'mudanca_cena' ? 'cena' : 'intervalo', descricao: d.descricao })), ctx.texto, anteriores);
+    bruto = ctx.chamarModelo ? await ctx.chamarModelo(prompt, ctx.modeloTexto, lote) : await chatJSON(prompt, ctx.modeloTexto);
+  } catch (e) {
+    logger.aviso(`Estruturação de ${lote.length} frame(s) falhou (${e instanceof Error ? e.message.slice(0, 120) : 'erro'}); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
+    return falhar(`A estruturação automática falhou: ${e instanceof Error ? e.message : 'erro desconhecido'}`);
+  }
+  const parsed = analiseSchema.safeParse(bruto);
+  if (!parsed.success) {
+    logger.aviso(`JSON fora do esquema em ${lote.length} frame(s) (${parsed.error.issues.length} problemas); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
+    return falhar('A resposta do modelo de linguagem não pôde ser validada.');
+  }
+  const a = parsed.data;
+  ctx.registrarBase(a);
+  if (a.etapas.length === 0) {
+    ctx.destino.push(...lote.map((d) => etapaRevisao(d.frame, 'O modelo não detalhou ações deste trecho.')));
+    return;
+  }
+  for (const [k, e] of a.etapas.entries()) {
+    const frame = lote[Math.min(k, lote.length - 1)]?.frame;
+    ctx.destino.push({
+      ...e, numero: 0, aprovado: null,
+      screenshot: frame?.caminho ?? '',
+      timestamp_inicial: Number.isFinite(e.timestamp_inicial) ? e.timestamp_inicial : (frame?.timestamp_seg ?? 0),
+      necessita_revisao_humana: e.necessita_revisao_humana || e.confianca < 0.6,
+    });
+  }
+}
 
 /** Duas etapas: (1) modelo de visão legenda cada frame; (2) modelo de linguagem estrutura a linha do tempo. */
 export async function analisarFrames(frames: FrameInfo[], audioPath: string | null): Promise<Analise> {
@@ -133,63 +219,18 @@ export async function analisarFrames(frames: FrameInfo[], audioPath: string | nu
     }
   }
 
-  const etapaRevisao = (frame: FrameInfo, motivo: string): Etapa => ({
-    numero: 0, timestamp_inicial: frame.timestamp_seg, timestamp_final: frame.timestamp_seg,
-    descricao: 'Frame aguardando revisão humana', acao_observada: '', interpretacao: '',
-    inferencia: '', informacao_desconhecida: motivo,
-    elemento_utilizado: '', dados_entrada: {}, resultado_esperado: '', resultado_observado: '',
-    confianca: 0, necessita_revisao_humana: true, aprovado: null, opcional: false, screenshot: frame.caminho,
-    seletor: { estrategia: 'getByText', valor: '' },
-  });
-
   logger.info(`Etapa texto: estruturando ${descricoes.length} descrições com ${cfg.textModel}...`);
   const etapas: Etapa[] = [];
   let base: Analise | null = null;
   // Lote de 3: com descrições mais ricas (mudança + elementos), lote de 5 estourava os
   // 4000 tokens de saída e o JSON vinha truncado (falha de parse → etapas viram revisão).
   const LOTE = 3;
-  // Falha de parse/schema num lote: divide ao meio e tenta de novo (a saída do modelo
-  // local trunca/malforma em lotes maiores); placeholder só quando 1 frame isolado falha.
-  const processarLote = async (lote: typeof descricoes): Promise<void> => {
-    const falhar = (motivo: string) => {
-      if (lote.length > 1) {
-        const meio = Math.ceil(lote.length / 2);
-        return processarLote(lote.slice(0, meio)).then(() => processarLote(lote.slice(meio)));
-      }
-      etapas.push(...lote.map((d) => etapaRevisao(d.frame, motivo)));
-      return Promise.resolve();
-    };
-    let bruto: unknown;
-    try {
-      const anteriores = etapas.slice(-3).map((e) => `[${e.timestamp_inicial}s] ${e.descricao}`);
-      bruto = await chatJSON(promptEstrutura(lote.map((d) => ({ ts: d.frame.timestamp_seg, origem: d.frame.origem === 'mudanca_cena' ? 'cena' : 'intervalo', descricao: d.descricao })), texto, anteriores), cfg.textModel);
-    } catch (e) {
-      logger.aviso(`Estruturação de ${lote.length} frame(s) falhou (${e instanceof Error ? e.message.slice(0, 120) : 'erro'}); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
-      return falhar(`A estruturação automática falhou: ${e instanceof Error ? e.message : 'erro desconhecido'}`);
-    }
-    const parsed = analiseSchema.safeParse(bruto);
-    if (!parsed.success) {
-      logger.aviso(`JSON fora do esquema em ${lote.length} frame(s) (${parsed.error.issues.length} problemas); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
-      return falhar('A resposta do modelo de linguagem não pôde ser validada.');
-    }
-    const a = parsed.data;
-    base ??= a;
-    if (a.etapas.length === 0) {
-      etapas.push(...lote.map((d) => etapaRevisao(d.frame, 'O modelo não detalhou ações deste trecho.')));
-      return;
-    }
-    for (const [k, e] of a.etapas.entries()) {
-      const frame = lote[Math.min(k, lote.length - 1)]?.frame;
-      etapas.push({
-        ...e, numero: 0, aprovado: null,
-        screenshot: frame?.caminho ?? '',
-        timestamp_inicial: Number.isFinite(e.timestamp_inicial) ? e.timestamp_inicial : (frame?.timestamp_seg ?? 0),
-        necessita_revisao_humana: e.necessita_revisao_humana || e.confianca < 0.6,
-      });
-    }
+  const ctxLote: ContextoLote = {
+    destino: etapas, texto, modeloTexto: cfg.textModel,
+    registrarBase: (a) => { base ??= a; },
   };
   for (let i = 0; i < descricoes.length; i += LOTE) {
-    await processarLote(descricoes.slice(i, i + LOTE));
+    await estruturarLote(descricoes.slice(i, i + LOTE), ctxLote);
   }
   etapas.sort((x, y) => x.timestamp_inicial - y.timestamp_inicial).forEach((e, idx) => { e.numero = idx + 1; });
   const semDescricao = descricoes.filter((d) => !d.descricao).length;

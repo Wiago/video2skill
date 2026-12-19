@@ -203,6 +203,7 @@ export default function App() {
   }
 
   const videoAtual = videos.find((v) => v.id === videoSel);
+  const rodando = job?.status === 'processando' || job?.status === 'analisando';
   const sensiveisNoWorkflow = workflow?.etapas.filter(etapaSensivel).map((e) => e.numero) ?? [];
 
   return (
@@ -212,7 +213,7 @@ export default function App() {
         <div className="sub">Gravação de tela → Skill de IA<br />100% local e gratuito</div>
         <nav>
           {ABAS.map(([id, label]) => (
-            <button key={id} className={aba === id ? 'ativo' : ''} onClick={() => { setAba(id); if (id === 'logs') void carregarLogs(); if (id === 'dashboard') void carregarDiag(); }}>{label}</button>
+            <button key={id} className={aba === id ? 'ativo' : ''} aria-current={aba === id ? 'page' : undefined} onClick={() => { setAba(id); if (id === 'logs') void carregarLogs(); if (id === 'dashboard') void carregarDiag(); }}>{label}</button>
           ))}
         </nav>
         <p className="muted small" style={{ marginTop: 18 }}>
@@ -222,8 +223,8 @@ export default function App() {
       </aside>
 
       <main>
-        {erro && <div className="card" style={{ borderColor: 'var(--err)' }}><span className="err">⚠️ {erro}</span></div>}
-        {msg && <div className="card" style={{ borderColor: 'var(--accent2)' }}><span className="good">✅ {msg.replace(/\*\*/g, '')}</span></div>}
+        {erro && <div className="card" role="alert" style={{ borderColor: 'var(--err)' }}><span className="err">⚠️ {erro}</span></div>}
+        {msg && <div className="card" role="status" style={{ borderColor: 'var(--accent2)' }}><span className="good">✅ {msg.replace(/\*\*/g, '')}</span></div>}
 
         {aba === 'dashboard' && (
           <>
@@ -247,7 +248,7 @@ export default function App() {
                   <tr><td>Node.js</td><td>{diag.node}</td></tr>
                   <tr><td>FFmpeg</td><td>{diag.ffmpeg}</td></tr>
                   <tr><td>Ollama</td><td>{diag.ollama.online ? `${diag.ollama.url} — online` : `offline (${diag.ollama.erro ?? 'indisponível'})`}</td></tr>
-                  <tr><td>Modelos instalados</td><td>{diag.ollama.modelos.join(', ') || 'nenhum — rode: ollama pull qwen2.5vl:3b'}</td></tr>
+                  <tr><td>Modelos instalados</td><td>{diag.ollama.modelos.join(', ') || 'nenhum — rode: ollama pull gemma3:4b llama3.2:3b'}</td></tr>
                   <tr><td>Modelo de visão sugerido</td><td>{diag.ollama.modeloVisaoSugerido ?? 'nenhum compatível detectado'}</td></tr>
                   <tr><td>Playwright Chromium</td><td>{diag.playwrightChromium ? 'instalado' : 'rode npx playwright install chromium'}</td></tr>
                   <tr><td>Modelos configurados</td><td>visão: {diag.config.visionModel} · texto: {diag.config.textModel}</td></tr>
@@ -319,13 +320,13 @@ export default function App() {
               {videoAtual && <p className="small muted">{videoAtual.nome_original} · {MB(videoAtual.tamanho)}{videoAtual.duracao_seg ? ` · ${videoAtual.duracao_seg.toFixed(1)}s` : ''} · {STATUS_LABEL[videoAtual.status] ?? videoAtual.status}{videoAtual.erro ? ` · ${videoAtual.erro}` : ''}</p>}
               {job && <><div className="progress"><div style={{ width: `${job.percentual}%` }} /></div><p className="small">{job.etapa} ({job.percentual}%)</p></>}
               <div className="row" style={{ marginTop: 12 }}>
-                <button onClick={() => void processar()} disabled={!videoSel}>1. Processar frames (FFmpeg)</button>
-                <button className="ok" onClick={() => void analisar()} disabled={!videoSel || !frames.length}>2. Analisar com IA local (Ollama)</button>
+                <button onClick={() => void processar()} disabled={!videoSel || rodando}>1. Processar frames (FFmpeg)</button>
+                <button className="ok" onClick={() => void analisar()} disabled={!videoSel || !frames.length || rodando}>2. Analisar com IA local (Ollama)</button>
               </div>
               <p className="muted small">Amostragem inteligente: ~1 frame por intervalo calculado + frames de mudança de cena — vídeos longos não geram milhares de imagens.</p>
               <label>Nome da Skill (opcional — padrão: objetivo identificado pela IA)</label>
               <input value={nomeSkill} onChange={(e) => setNomeSkill(e.target.value)} placeholder="Ex.: cadastrar cliente no sistema X" />
-              <button style={{ marginTop: 12 }} onClick={() => void gerarSkill()} disabled={!videoSel || !analise}>3. Gerar Skill (rascunho para revisão)</button>
+              <button style={{ marginTop: 12 }} onClick={() => void gerarSkill()} disabled={!videoSel || !analise || rodando}>3. Gerar Skill (rascunho para revisão)</button>
             </div>
 
             {videoSel && <div className="card"><h3>Vídeo</h3><video controls src={`/api/videos/${videoSel}/file`} /></div>}
@@ -403,7 +404,7 @@ export default function App() {
                       <label>Seletor semântico (estratégia + valor)</label>
                       <div className="row">
                         <select style={{ width: 180 }} value={e.seletor.estrategia} onChange={(ev) => { const es = [...workflow.etapas]; es[i] = { ...es[i], seletor: { ...es[i].seletor, estrategia: ev.target.value } }; setWorkflow({ ...workflow, etapas: es }); }}>
-                          {['goto', 'getByRole', 'getByLabel', 'getByPlaceholder', 'getByText', 'css'].map((s) => <option key={s}>{s}</option>)}
+                          {['goto', 'getByRole', 'getByLabel', 'getByPlaceholder', 'getByText', 'css', 'linhaCodigo', 'diaCalendario'].map((s) => <option key={s}>{s}</option>)}
                         </select>
                         <input className="grow" value={e.seletor.valor} onChange={(ev) => { const es = [...workflow.etapas]; es[i] = { ...es[i], seletor: { ...es[i].seletor, valor: ev.target.value } }; setWorkflow({ ...workflow, etapas: es }); }} />
                       </div>

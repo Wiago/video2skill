@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { dividirComando, estruturarLote, extrairJSON } from '../src/ai-analyzer/ai-analyzer.js';
 import { eventosDoRecorder } from '../src/event-parser/event-parser.js';
 import { montarScriptPlaywright, montarSkillMd } from '../src/skill-generator/skill-generator.js';
 import { intervaloIdeal } from '../src/video-processor/video-processor.js';
@@ -121,4 +122,56 @@ describe('integração FFmpeg — frames de vídeo real gerado', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 120_000);
+});
+
+describe('helpers puros do ai-analyzer', () => {
+  it('extrairJSON tolera cercas de código e texto ao redor', () => {
+    expect(extrairJSON('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+    expect(extrairJSON('resposta: {"b":2} fim')).toEqual({ b: 2 });
+    expect(() => extrairJSON('sem json')).toThrow();
+  });
+  it('dividirComando respeita caminhos com aspas e espaços', () => {
+    expect(dividirComando('"C:\\Program Files\\whisper\\main.exe" -m modelo.bin')).toEqual(['C:\\Program Files\\whisper\\main.exe', '-m', 'modelo.bin']);
+    expect(dividirComando('whisper --model tiny')).toEqual(['whisper', '--model', 'tiny']);
+  });
+});
+
+describe('estruturarLote — divisão recursiva em falha (seam público)', () => {
+  const frame = (ts: number) => ({ caminho: `f${ts}.jpg`, timestamp_seg: ts, origem: 'intervalo' as const });
+  const item = (ts: number) => ({ frame: frame(ts), descricao: `tela ${ts}` });
+  const analiseOk = (descricao: string) => ({
+    objetivo: 'Teste', sistema_identificado: 'SIGEC', etapas: [{
+      numero: 1, timestamp_inicial: 0, timestamp_final: 1, descricao,
+      seletor: { estrategia: 'getByText', valor: 'OK' },
+    }],
+  });
+
+  it('lote que falha é dividido até frames individuais, sem placeholders', async () => {
+    const destino: unknown[] = [];
+    const ctx = {
+      destino: destino as never[],
+      texto: '', modeloTexto: 'fake',
+      registrarBase: () => undefined,
+      chamarModelo: async (_p: string, _m: string, lote: unknown[]) => {
+        if (lote.length > 1) throw new Error('JSON truncado');
+        return analiseOk('ação individual');
+      },
+    };
+    await estruturarLote([item(1), item(2), item(3)], ctx as never);
+    expect(destino).toHaveLength(3);
+    expect(destino.every((e) => (e as { descricao: string }).descricao === 'ação individual')).toBe(true);
+  });
+
+  it('falha até no frame isolado vira placeholder de revisão (nunca descarta o frame)', async () => {
+    const destino: unknown[] = [];
+    const ctx = {
+      destino: destino as never[],
+      texto: '', modeloTexto: 'fake',
+      registrarBase: () => undefined,
+      chamarModelo: async () => { throw new Error('JSON truncado'); },
+    };
+    await estruturarLote([item(1), item(2)], ctx as never);
+    expect(destino).toHaveLength(2);
+    expect(destino.every((e) => (e as { necessita_revisao_humana: boolean }).necessita_revisao_humana)).toBe(true);
+  });
 });
