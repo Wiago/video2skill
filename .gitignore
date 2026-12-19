@@ -9,4 +9,5 @@ recordings/*
 output/*
 logs/*
 skills/*/evidence/
+graphify-out/
 *.log
