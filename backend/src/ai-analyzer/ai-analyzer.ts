@@ -8,7 +8,7 @@ import type { FrameInfo } from '../video-processor/video-processor.js';
 
 const exec = promisify(execFile);
 // Ordem de sugestão no diagnóstico: gemma3 primeiro (sondado: grammar JSON estável e
-// leitura fiel de telas em português; qwen2.5vl quebra a gramática em telas do SIGEC).
+// leitura fiel de telas em português; qwen2.5vl quebra a gramática em telas densas).
 const MODELOS_VISAO = ['gemma3', 'qwen2.5vl', 'moondream', 'llava', 'bakllava', 'llama3.2-vision', 'minicpm-v', 'qwen3-vl'];
 
 export interface DiagnosticoOllama { online: boolean; url: string; modelos: string[]; modeloVisaoSugerido: string | null; erro?: string }
@@ -97,7 +97,7 @@ async function descreverEstruturado(img: string, modelo: string, anterior: strin
 
 async function descreverFrame(frame: FrameInfo, modeloVisao: string, anterior = ''): Promise<string> {
   const img = readFileSync(frame.caminho).toString('base64');
-  // Cadeia estruturada: modelo configurado → gemma3:4b (sondado: lê telas do SIGEC com
+  // Cadeia estruturada: modelo configurado → gemma3:4b (sondado: lê telas reais com
   // gramática JSON estável em ~2s/frame, inclusive onde o qwen2.5vl quebra em HTTP 500).
   const candidatos = [...new Set([modeloVisao, 'gemma3:4b'])];
   let ultimoErro: unknown;

@@ -13,8 +13,8 @@ function resolverValor(template: string, params: Record<string, string>): string
 }
 
 async function executarEtapa(page: Page, workflow: Workflow, idx: number, params: Record<string, string>): Promise<void> {
-  // SIGEC navega devagar (overlay de carregamento): esperar assentar antes de cada ação.
-  // Teto curto: o SIGEC mantém polling constante e networkidle nunca dispara —
+  // O sistema alvo navega devagar (overlay de carregamento): esperar assentar antes de cada ação.
+  // Teto curto: sistemas com polling constante nunca atingem networkidle —
   // esperas longas só queimavam tempo. Esperas específicas ficam nos casos que precisam.
   await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => undefined);
   const e = workflow.etapas[idx];
@@ -50,7 +50,7 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
       break;
     }
     case 'getByLabel': {
-      // SIGEC: selects de Disciplina/Período não têm <label> associado e o painel é
+      // Selects sem <label> associado (painel pode re-renderizar a cada seleção):
       // re-renderizado a cada seleção (locators ficam obsoletos). Caminho principal:
       // localizar o <select> visível pelo texto da opção inicial e definir via JS
       // (validado por probe na página real), com eventos input/change.
@@ -121,7 +121,7 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
         // enquanto a busca atual ainda está em voo ("Buscando planejamento...").
         const vazio = await page.evaluate(() => /Nenhum planejamento encontrado/i.test(document.body.innerText)).catch(() => false);
         vaziosSeguidos = vazio ? vaziosSeguidos + 1 : 0;
-        if (vaziosSeguidos >= 3) throw new Error('diaCalendario: nenhum planejamento retornou (sessão do SIGEC expirada — rode em modo assistida com login manual na janela)');
+        if (vaziosSeguidos >= 3) throw new Error('diaCalendario: nenhum planejamento retornou (sessão expirada — rode em modo assistida com login manual na janela)');
         const achou = await page.evaluate((nomes) => {
           const rx = new RegExp(`^(${nomes.join('|')})\\s+\\d{4}$`, 'i');
           const h = [...document.querySelectorAll('*')].find((el) => rx.test(el.textContent?.trim() ?? '') && (el as HTMLElement).offsetParent !== null);
@@ -182,11 +182,11 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
       // nesse caso não há o que marcar — seguir sem falhar.
       const semHabilidades = await page.evaluate(() => /Nenhuma habilidade planejada/i.test(document.body.innerText)).catch(() => false);
       if (semHabilidades) break;
-      // Habilidades do SIGEC: marcar o checkbox da mesma linha do código (confirmado pelo usuário).
+      // Habilidades: marcar o checkbox da mesma linha do código.
       const fonte = valor.includes('{{') ? preencher : valor;
       const codigos = fonte.split(',').map((s) => s.trim()).filter(Boolean);
       for (const codigo of codigos.length ? codigos : [fonte]) {
-        // Via JS primeiro (clique do Playwright trava em overlay/estabilidade da lista longa do SIGEC).
+        // Via JS primeiro (clique do Playwright trava em overlay/estabilidade de listas longas).
         // A lista é virtualizada: rolar o contêiner até a linha do código entrar no DOM.
         let viaJs = false;
         for (let tentativa = 0; tentativa < 40 && !viaJs; tentativa++) {
@@ -247,7 +247,7 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
         if (sync) break;
       }
       for (const t of textos.length ? textos : [nome || valor]) {
-        // Clique direto no checkbox do label (clicar no texto nem sempre alterna no SIGEC);
+        // Clique direto no checkbox do label (clicar no texto nem sempre alterna);
         // só clica se estiver desmarcado (reexecução em dia já salvo não desmarca).
         const viaJs = await page.evaluate((alvo) => {
           const lab = [...document.querySelectorAll('label')].find((el) => (el.textContent?.trim() ?? '').toLowerCase().includes(alvo.toLowerCase()));
@@ -422,7 +422,7 @@ export async function executarSkill(slug: string, workflow: Workflow, opts: {
           log.push(`Etapa ${e.numero} FALHOU no dia ${dia.dia_aula}: ${err instanceof Error ? err.message.split('\n')[0] : 'erro desconhecido'} (screenshot: ${shot})`);
           return { status: 'falha', log, evidenciasDir: dir, etapaFalho: e.numero };
         }
-        // Pós-etapa: o SIGEC busca o planejamento via AJAX após os selects —
+        // Pós-etapa: o sistema busca o planejamento via AJAX após os selects —
         // dar tempo de assentar (networkidle pode não disparar pelo polling da página).
         await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => undefined);
         await page.screenshot({ path: join(dirDia, `step-${String(e.numero).padStart(2, '0')}.png`) }).catch(() => undefined);

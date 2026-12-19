@@ -158,7 +158,7 @@ describe('estruturarLote — divisão recursiva em falha (seam público)', () =>
   const frame = (ts: number) => ({ caminho: `f${ts}.jpg`, timestamp_seg: ts, origem: 'intervalo' as const });
   const item = (ts: number) => ({ frame: frame(ts), descricao: `tela ${ts}` });
   const analiseOk = (descricao: string) => ({
-    objetivo: 'Teste', sistema_identificado: 'SIGEC', etapas: [{
+    objetivo: 'Teste', sistema_identificado: 'Sistema Exemplo', etapas: [{
       numero: 1, timestamp_inicial: 0, timestamp_final: 1, descricao,
       seletor: { estrategia: 'getByText', valor: 'OK' },
     }],
