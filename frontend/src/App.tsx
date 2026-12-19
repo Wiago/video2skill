@@ -41,6 +41,13 @@ const STATUS_LABEL: Record<string, string> = {
 const SENSIVEIS = ['pagamento', 'pagar', 'excluir', 'exclusao', 'remover', 'enviar', 'finalizar compra', 'transfer', 'senha', 'deletar', 'apagar'];
 const etapaSensivel = (e: Etapa) => SENSIVEIS.some((s) => `${e.descricao} ${e.acao_observada} ${e.elemento_utilizado}`.toLowerCase().includes(s));
 
+const AlertIcon = () => (
+  <svg className="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
+);
+const CheckIcon = () => (
+  <svg className="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>
+);
+
 const ABAS: Array<[Aba, string]> = [
   ['dashboard', 'Dashboard'], ['enviar', 'Enviar vídeo'], ['gravacao', 'Gravação assistida'],
   ['processamento', 'Processamento e análise'], ['skills', 'Biblioteca e editor de Skills'],
@@ -208,7 +215,9 @@ export default function App() {
   const sensiveisNoWorkflow = workflow?.etapas.filter(etapaSensivel).map((e) => e.numero) ?? [];
 
   return (
-    <div className="layout">
+    <>
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
+      <div className="layout">
       <aside>
         <h1>Video2Skill</h1>
         <div className="sub">Gravação de tela → Skill de IA<br />100% local e gratuito</div>
@@ -223,9 +232,9 @@ export default function App() {
         </p>
       </aside>
 
-      <main>
-        {erro && <div className="card" role="alert" style={{ borderColor: 'var(--err)' }}><span className="err">⚠️ {erro}</span></div>}
-        {msg && <div className="card" role="status" style={{ borderColor: 'var(--accent2)' }}><span className="good">✅ {msg.replace(/\*\*/g, '')}</span></div>}
+      <main id="conteudo" tabIndex={-1}>
+        {erro && <div className="card" role="alert" style={{ borderColor: 'var(--err)' }}><span className="err"><AlertIcon />{erro}</span></div>}
+        {msg && <div className="card" role="status" style={{ borderColor: 'var(--accent2)' }}><span className="good"><CheckIcon />{msg.replace(/\*\*/g, '')}</span></div>}
 
         {aba === 'dashboard' && (
           <>
@@ -292,8 +301,8 @@ export default function App() {
             <h2>Gravação assistida (Playwright)</h2>
             <div className="card">
               <p className="muted">Demonstre o processo diretamente no navegador. Registramos navegação, cliques, campos preenchidos (com labels/roles), screenshots e timestamps. <b>Senhas nunca são gravadas.</b> Feche a janela do navegador para encerrar.</p>
-              <label>URL inicial</label>
-              <div className="row"><input className="grow" value={recordUrl} onChange={(e) => setRecordUrl(e.target.value)} placeholder="https://sistema.exemplo.com" />
+              <label htmlFor="record-url">URL inicial</label>
+              <div className="row"><input id="record-url" className="grow" value={recordUrl} onChange={(e) => setRecordUrl(e.target.value)} placeholder="https://sistema.exemplo.com" />
                 <button onClick={() => void iniciarGravacao()}>Abrir navegador e gravar</button></div>
               {recordId && <div className="row" style={{ marginTop: 12 }}>
                 <span className="badge">Gravação {recordId.slice(0, 8)}…</span>
@@ -309,9 +318,9 @@ export default function App() {
           <>
             <h2>Processamento e análise</h2>
             <div className="card">
-              <label>Vídeo</label>
+              <label htmlFor="video-sel">Vídeo</label>
               <div className="row">
-                <select className="grow" value={videoSel} onChange={(e) => { setVideoSel(e.target.value); if (e.target.value) void carregarDetalheVideo(e.target.value).catch(falhar); }}>
+                <select id="video-sel" className="grow" value={videoSel} onChange={(e) => { setVideoSel(e.target.value); if (e.target.value) void carregarDetalheVideo(e.target.value).catch(falhar); }}>
                   <option value="">Selecione um vídeo enviado…</option>
                   {videos.map((v) => <option key={v.id} value={v.id}>{v.nome_original} — {STATUS_LABEL[v.status] ?? v.status}</option>)}
                 </select>
@@ -325,8 +334,8 @@ export default function App() {
                 <button className="ok" onClick={() => void analisar()} disabled={!videoSel || !frames.length || rodando}>2. Analisar com IA local (Ollama)</button>
               </div>
               <p className="muted small">Amostragem inteligente: ~1 frame por intervalo calculado + frames de mudança de cena — vídeos longos não geram milhares de imagens.</p>
-              <label>Nome da Skill (opcional — padrão: objetivo identificado pela IA)</label>
-              <input value={nomeSkill} onChange={(e) => setNomeSkill(e.target.value)} placeholder="Ex.: cadastrar cliente no sistema X" />
+              <label htmlFor="nome-skill">Nome da Skill (opcional — padrão: objetivo identificado pela IA)</label>
+              <input id="nome-skill" value={nomeSkill} onChange={(e) => setNomeSkill(e.target.value)} placeholder="Ex.: cadastrar cliente no sistema X" />
               <button style={{ marginTop: 12 }} onClick={() => void gerarSkill()} disabled={!videoSel || !analise || rodando}>3. Gerar Skill (rascunho para revisão)</button>
             </div>
 
@@ -345,7 +354,7 @@ export default function App() {
                 <h3>Análise da IA — revise antes de validar</h3>
                 <p><b>Objetivo:</b> {analise.objetivo || '—'}</p>
                 <p><b>Sistema:</b> {analise.sistema_identificado || 'não identificado'} · <b>Resultado final:</b> {analise.resultado_final || '—'}</p>
-                {analise.limitacoes?.map((l) => <p key={l} className="small warn">⚠️ {l}</p>)}
+                {analise.limitacoes?.map((l) => <p key={l} className="small warn"><AlertIcon />{l}</p>)}
                 {analise.etapas.map((e) => (
                   <div key={e.numero} className="etapa">
                     <b>Etapa {e.numero}</b> <span className="badge">{e.timestamp_inicial.toFixed(1)}s–{e.timestamp_final.toFixed(1)}s</span>{' '}
@@ -425,10 +434,10 @@ export default function App() {
 
                 <div className="card">
                   <h3>Executar Skill com Playwright</h3>
-                  {sensiveisNoWorkflow.length > 0 && <p className="warn">⚠️ Etapas sensíveis detectadas ({sensiveisNoWorkflow.join(', ')}): exigem confirmação humana explícita.</p>}
+                  {sensiveisNoWorkflow.length > 0 && <p className="warn"><AlertIcon />Etapas sensíveis detectadas ({sensiveisNoWorkflow.join(', ')}): exigem confirmação humana explícita.</p>}
                   {workflow.parametros.map((p) => (
-                    <div key={p.nome}><label>{p.nome} — {p.descricao}</label>
-                      <input value={runForm[p.nome] ?? ''} onChange={(e) => setRunForm({ ...runForm, [p.nome]: e.target.value })} placeholder={`Valor de ${p.nome}`} /></div>
+                    <div key={p.nome}><label htmlFor={`run-${p.nome}`}>{p.nome} — {p.descricao}</label>
+                      <input id={`run-${p.nome}`} value={runForm[p.nome] ?? ''} onChange={(e) => setRunForm({ ...runForm, [p.nome]: e.target.value })} placeholder={`Valor de ${p.nome}`} /></div>
                   ))}
                   <label>Modo</label>
                   <select value={runModo} onChange={(e) => setRunModo(e.target.value as 'teste' | 'assistida')}>
@@ -454,12 +463,12 @@ export default function App() {
             <h2>Configurações</h2>
             <div className="card">
               <p className="muted">Ollama é o servidor de modelos local (HTTP). O Playwright MCP é um processo separado — veja <code>docs/mcp-windows.md</code> e <code>config/mcp.example.json</code>.</p>
-              <label>URL do Ollama</label>
-              <input value={cfgForm.ollamaUrl} onChange={(e) => setCfgForm({ ...cfgForm, ollamaUrl: e.target.value })} />
-              <label>Modelo multimodal (frames)</label>
-              <input value={cfgForm.visionModel} onChange={(e) => setCfgForm({ ...cfgForm, visionModel: e.target.value })} />
-              <label>Modelo de linguagem</label>
-              <input value={cfgForm.textModel} onChange={(e) => setCfgForm({ ...cfgForm, textModel: e.target.value })} />
+              <label htmlFor="cfg-ollama">URL do Ollama</label>
+              <input id="cfg-ollama" value={cfgForm.ollamaUrl} onChange={(e) => setCfgForm({ ...cfgForm, ollamaUrl: e.target.value })} />
+              <label htmlFor="cfg-vision">Modelo multimodal (frames)</label>
+              <input id="cfg-vision" value={cfgForm.visionModel} onChange={(e) => setCfgForm({ ...cfgForm, visionModel: e.target.value })} />
+              <label htmlFor="cfg-text">Modelo de linguagem</label>
+              <input id="cfg-text" value={cfgForm.textModel} onChange={(e) => setCfgForm({ ...cfgForm, textModel: e.target.value })} />
               <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: 'var(--text)' }}>
                 <input type="checkbox" style={{ width: 'auto' }} checked={cfgForm.headless} onChange={(e) => setCfgForm({ ...cfgForm, headless: e.target.checked })} />
                 Playwright headless nas execuções de teste
@@ -481,6 +490,7 @@ export default function App() {
           </>
         )}
       </main>
-    </div>
+      </div>
+    </>
   );
 }
