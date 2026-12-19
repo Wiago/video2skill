@@ -209,7 +209,7 @@ export default function App() {
   return (
     <div className="layout">
       <aside>
-        <h1>🎬 Video2Skill</h1>
+        <h1>Video2Skill</h1>
         <div className="sub">Gravação de tela → Skill de IA<br />100% local e gratuito</div>
         <nav>
           {ABAS.map(([id, label]) => (
