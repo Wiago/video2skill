@@ -57,7 +57,7 @@ describe('geração de SKILL.md e script', () => {
     for (const s of ['## Descrição', '## Objetivo', '## Quando utilizar', '## Pré-requisitos', '## Parâmetros de entrada', '## Instruções passo a passo', '## Regras de negócio', '## Validações', '## Tratamento de erros', '## Critérios de sucesso']) {
       expect(md).toContain(s);
     }
-    expect(md).toContain('rascunho');
+    expect(md).toContain('decisão humana explícita');
   });
   it('script usa seletores semânticos e guarda etapa sensível', () => {
     const ts = montarScriptPlaywright(workflow);

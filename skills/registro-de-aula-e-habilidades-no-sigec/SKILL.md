@@ -1,7 +1,7 @@
 # Registro de aula e habilidades no SIGEC
 
 > Skill gerada automaticamente pelo Video2Skill a partir de uma gravação de tela.
-> **Status: rascunho — revise cada etapa no editor antes de considerar validada.** Versão 34.
+> **Revise cada etapa no editor antes de executar; validar é decisão humana explícita.** Versão 34.
 
 ## Descrição
 Registrar a aula do dia no SIGEC e confirmar as habilidades efetivamente trabalhadas, marcando estratégias, avaliação e recursos aplicados.

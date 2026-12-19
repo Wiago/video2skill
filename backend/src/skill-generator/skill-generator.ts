@@ -43,7 +43,7 @@ export function montarSkillMd(w: Workflow): string {
   return `# ${w.nome_processo}
 
 > Skill gerada automaticamente pelo Video2Skill a partir de uma gravação de tela.
-> **Status: rascunho — revise cada etapa no editor antes de considerar validada.** Versão ${w.versao}.
+> **Revise cada etapa no editor antes de executar; validar é decisão humana explícita.** Versão ${w.versao}.
 
 ## Descrição
 ${w.objetivo || 'Reproduz o processo demonstrado na gravação original.'}
