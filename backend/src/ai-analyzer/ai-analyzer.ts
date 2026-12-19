@@ -78,26 +78,32 @@ export async function transcrever(audioPath: string | null): Promise<{ texto: st
 
 // Etapa 1 (visão): qwen2.5vl:3b só funciona em telas reais com JSON CURTO por frame
 // (texto livre longo entra em loop; JSON longo derruba a gramática). Etapa 2: linguagem estrutura.
-const PROMPT_DESCREVER = 'Analise esta captura de tela de um sistema web. Responda SOMENTE JSON curto, em português: {"sistema":"nome do sistema se visível","tela":"título ou nome da página atual","elementos":"principais botões e campos visíveis com seus textos, no máximo 12 palavras no total","acao":"ação que o usuário parece estar fazendo nesta tela","confianca":0.5} Seja breve; não invente textos que não aparecem; não inclua e-mails, senhas nem símbolos como @ ou #.';
+// O campo "mudanca" (vs. frame anterior) é o que permite reconstruir a sequência de ações.
+const PROMPT_DESCREVER = 'Analise esta captura de tela de um sistema web. Responda SOMENTE JSON curto, em português: {"sistema":"nome do sistema se visível","tela":"título ou nome da página atual","elementos":"principais botões e campos visíveis com seus textos literais, no máximo 20 palavras no total","mudanca":"o que mudou nesta tela em relação ao frame anterior descrito abaixo (se nenhum, escreva igual)","acao":"ação que o usuário parece estar fazendo nesta tela","confianca":0.5} Seja breve; leia os textos exatamente como aparecem; não invente textos que não aparecem; não inclua e-mails, senhas nem símbolos como @ ou #.';
 
-async function descreverFrame(frame: FrameInfo, modeloVisao: string): Promise<string> {
+async function descreverFrame(frame: FrameInfo, modeloVisao: string, anterior = ''): Promise<string> {
   const img = readFileSync(frame.caminho).toString('base64');
   try {
-    const j = extrairJSON(await chat(PROMPT_DESCREVER, [img], modeloVisao, 400, true)) as Record<string, unknown>;
+    const prompt = anterior ? `${PROMPT_DESCREVER}\nFrame anterior: ${anterior}` : PROMPT_DESCREVER;
+    const j = extrairJSON(await chat(prompt, [img], modeloVisao, 650, true)) as Record<string, unknown>;
     const parte = (v: unknown) => (typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.join(', ') : '');
-    return [`sistema: ${parte(j.sistema)}`, `tela: ${parte(j.tela)}`, `elementos: ${parte(j.elementos)}`, `ação: ${parte(j.acao)}`]
-      .filter((s) => !s.endsWith(': ')).join(' | ').slice(0, 700);
+    return [`sistema: ${parte(j.sistema)}`, `tela: ${parte(j.tela)}`, `elementos: ${parte(j.elementos)}`, `mudança: ${parte(j.mudanca)}`, `ação: ${parte(j.acao)}`]
+      .filter((s) => !s.endsWith(': ')).join(' | ').slice(0, 900);
   } catch (e) {
     // A gramática quebra em alguns frames; moondream descreve em texto livre como reserva.
     logger.aviso(`Frame ${frame.timestamp_seg}s: fallback de legenda via moondream (${e instanceof Error ? e.message.slice(0, 120) : 'erro'})`);
-    const texto = await chat('Descreva esta captura de tela de um sistema web em uma frase curta: sistema, página, botões/campos visíveis e ação provável.', [img], 'moondream', 300);
+    // Fallback rico (2-3 frases): em vídeos onde o qwen quebra a gramática, é o moondream
+    // que alimenta a estruturação — frase única jogava fora botões/campos/ação.
+    const promptFallback = `Descreva esta captura de tela de um sistema web em português, em 2-3 frases curtas cobrindo: sistema e página atual; botões e campos visíveis com seus textos literais; ação provável do usuário. ${anterior ? `Frame anterior: ${anterior}. Diga também o que mudou desde ele.` : ''} Não invente textos que não aparecem.`;
+    const texto = await chat(promptFallback, [img], 'moondream', 400);
     return texto.trim().slice(0, 700);
   }
 }
 
-const promptEstrutura = (trechos: Array<{ ts: number; descricao: string }>, transcricao: string) => `
+const promptEstrutura = (trechos: Array<{ ts: number; origem: string; descricao: string }>, transcricao: string, anteriores: string[] = []) => `
 Você recebe descrições de frames de uma gravação de tela de um processo em navegador, com timestamps em segundos, em português brasileiro.
-${trechos.map((t) => `[${t.ts}s] ${t.descricao || '(frame sem descrição — ação desconhecida)'}`).join('\n')}
+${anteriores.length ? `Etapas já identificadas no trecho anterior (NÃO repetir; apenas continuar a sequência a partir delas):\n${anteriores.join('\n')}\n` : ''}Frames do trecho atual (origem "cena" = mudança de tela detectada — provável início de nova etapa; campo "mudança" descreve o que mudou desde o frame anterior):
+${trechos.map((t) => `[${t.ts}s · ${t.origem}] ${t.descricao || '(frame sem descrição — ação desconhecida)'}`).join('\n')}
 ${transcricao ? `Transcrição de áudio (narração) para cruzar com as descrições:\n${transcricao.slice(0, 4000)}` : 'Não há transcrição de áudio disponível.'}
 Regras: NÃO invente ações não demonstradas. Separe ação observada, interpretação, inferência e informação desconhecida. Se houver incerteza, confianca baixa e necessita_revisao_humana=true. Agrupe frames consecutivos que mostram a mesma ação em uma única etapa. Reescreva em português corrido: NÃO copie o formato das descrições de entrada (nada de "[10s] sistema: ..."); a descricao de cada etapa deve ser uma frase sobre a ação do usuário. Seja breve em todos os campos (máx. 25 palavras por campo).
 Responda SOMENTE JSON válido neste formato:
@@ -117,8 +123,10 @@ export async function analisarFrames(frames: FrameInfo[], audioPath: string | nu
   logger.info(`Etapa visão: legendando ${frames.length} frames com ${cfg.visionModel}...`);
   const descricoes: Array<{ frame: FrameInfo; descricao: string }> = [];
   for (const frame of frames) {
+    // Contexto do frame anterior: o modelo descreve a MUDANÇA, não só a tela atual.
+    const anterior = descricoes[descricoes.length - 1]?.descricao ?? '';
     try {
-      descricoes.push({ frame, descricao: await descreverFrame(frame, cfg.visionModel) });
+      descricoes.push({ frame, descricao: await descreverFrame(frame, cfg.visionModel, anterior) });
     } catch (e) {
       logger.erro(`Frame ${frame.timestamp_seg}s não descrito: ${e instanceof Error ? e.message : e}`);
       descricoes.push({ frame, descricao: '' });
@@ -137,28 +145,38 @@ export async function analisarFrames(frames: FrameInfo[], audioPath: string | nu
   logger.info(`Etapa texto: estruturando ${descricoes.length} descrições com ${cfg.textModel}...`);
   const etapas: Etapa[] = [];
   let base: Analise | null = null;
-  const LOTE = 5;
-  for (let i = 0; i < descricoes.length; i += LOTE) {
-    const lote = descricoes.slice(i, i + LOTE);
+  // Lote de 3: com descrições mais ricas (mudança + elementos), lote de 5 estourava os
+  // 4000 tokens de saída e o JSON vinha truncado (falha de parse → etapas viram revisão).
+  const LOTE = 3;
+  // Falha de parse/schema num lote: divide ao meio e tenta de novo (a saída do modelo
+  // local trunca/malforma em lotes maiores); placeholder só quando 1 frame isolado falha.
+  const processarLote = async (lote: typeof descricoes): Promise<void> => {
+    const falhar = (motivo: string) => {
+      if (lote.length > 1) {
+        const meio = Math.ceil(lote.length / 2);
+        return processarLote(lote.slice(0, meio)).then(() => processarLote(lote.slice(meio)));
+      }
+      etapas.push(...lote.map((d) => etapaRevisao(d.frame, motivo)));
+      return Promise.resolve();
+    };
     let bruto: unknown;
     try {
-      bruto = await chatJSON(promptEstrutura(lote.map((d) => ({ ts: d.frame.timestamp_seg, descricao: d.descricao })), texto), cfg.textModel);
+      const anteriores = etapas.slice(-3).map((e) => `[${e.timestamp_inicial}s] ${e.descricao}`);
+      bruto = await chatJSON(promptEstrutura(lote.map((d) => ({ ts: d.frame.timestamp_seg, origem: d.frame.origem === 'mudanca_cena' ? 'cena' : 'intervalo', descricao: d.descricao })), texto, anteriores), cfg.textModel);
     } catch (e) {
-      logger.erro(`Estruturação do lote ${i / LOTE + 1} falhou: ${e instanceof Error ? e.message : e}`);
-      etapas.push(...lote.map((d) => etapaRevisao(d.frame, `A estruturação automática falhou: ${e instanceof Error ? e.message : 'erro desconhecido'}`)));
-      continue;
+      logger.aviso(`Estruturação de ${lote.length} frame(s) falhou (${e instanceof Error ? e.message.slice(0, 120) : 'erro'}); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
+      return falhar(`A estruturação automática falhou: ${e instanceof Error ? e.message : 'erro desconhecido'}`);
     }
     const parsed = analiseSchema.safeParse(bruto);
     if (!parsed.success) {
-      logger.aviso(`Lote ${i / LOTE + 1}: JSON fora do esquema (${parsed.error.issues.length} problemas); etapas marcadas para revisão.`);
-      etapas.push(...lote.map((d) => etapaRevisao(d.frame, 'A resposta do modelo de linguagem não pôde ser validada.')));
-      continue;
+      logger.aviso(`JSON fora do esquema em ${lote.length} frame(s) (${parsed.error.issues.length} problemas); ${lote.length > 1 ? 'dividindo o lote.' : 'marcando para revisão.'}`);
+      return falhar('A resposta do modelo de linguagem não pôde ser validada.');
     }
     const a = parsed.data;
     base ??= a;
     if (a.etapas.length === 0) {
       etapas.push(...lote.map((d) => etapaRevisao(d.frame, 'O modelo não detalhou ações deste trecho.')));
-      continue;
+      return;
     }
     for (const [k, e] of a.etapas.entries()) {
       const frame = lote[Math.min(k, lote.length - 1)]?.frame;
@@ -169,18 +187,22 @@ export async function analisarFrames(frames: FrameInfo[], audioPath: string | nu
         necessita_revisao_humana: e.necessita_revisao_humana || e.confianca < 0.6,
       });
     }
+  };
+  for (let i = 0; i < descricoes.length; i += LOTE) {
+    await processarLote(descricoes.slice(i, i + LOTE));
   }
   etapas.sort((x, y) => x.timestamp_inicial - y.timestamp_inicial).forEach((e, idx) => { e.numero = idx + 1; });
   const semDescricao = descricoes.filter((d) => !d.descricao).length;
+  const baseFinal = base as Analise | null;
   return analiseSchema.parse({
-    objetivo: base?.objetivo ?? '',
-    sistema_identificado: base?.sistema_identificado ?? '',
-    pre_requisitos: base?.pre_requisitos ?? [],
-    sistemas_envolvidos: base?.sistemas_envolvidos ?? [],
-    dados_necessarios: base?.dados_necessarios ?? [],
-    regras_negocio: base?.regras_negocio ?? [],
-    possiveis_erros: base?.possiveis_erros ?? [],
-    resultado_final: base?.resultado_final ?? '',
+    objetivo: baseFinal?.objetivo ?? '',
+    sistema_identificado: baseFinal?.sistema_identificado ?? '',
+    pre_requisitos: baseFinal?.pre_requisitos ?? [],
+    sistemas_envolvidos: baseFinal?.sistemas_envolvidos ?? [],
+    dados_necessarios: baseFinal?.dados_necessarios ?? [],
+    regras_negocio: baseFinal?.regras_negocio ?? [],
+    possiveis_erros: baseFinal?.possiveis_erros ?? [],
+    resultado_final: baseFinal?.resultado_final ?? '',
     transcricao_audio: texto,
     limitacoes: [
       ...(limitacao ? [limitacao] : []),
