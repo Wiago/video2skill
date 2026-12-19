@@ -263,7 +263,7 @@ export default function App() {
                   <tr><td>Node.js</td><td>{diag.node}</td></tr>
                   <tr><td>FFmpeg</td><td>{diag.ffmpeg}</td></tr>
                   <tr><td>Ollama</td><td>{diag.ollama.online ? `${diag.ollama.url} — online` : `offline (${diag.ollama.erro ?? 'indisponível'})`}</td></tr>
-                  <tr><td>Modelos instalados</td><td>{diag.ollama.modelos.join(', ') || 'nenhum — rode: ollama pull gemma3:4b llama3.2:3b'}</td></tr>
+                  <tr><td>Modelos instalados</td><td>{diag.ollama.modelos.join(', ') || 'nenhum — rode: ollama pull gemma3:4b moondream'}</td></tr>
                   <tr><td>Modelo de visão sugerido</td><td>{diag.ollama.modeloVisaoSugerido ?? 'nenhum compatível detectado'}</td></tr>
                   <tr><td>Playwright Chromium</td><td>{diag.playwrightChromium ? 'instalado' : 'rode npx playwright install chromium'}</td></tr>
                   <tr><td>Modelos configurados</td><td>visão: {diag.config.visionModel} · texto: {diag.config.textModel}</td></tr>

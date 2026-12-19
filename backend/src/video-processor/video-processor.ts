@@ -69,7 +69,7 @@ export async function processarVideo(
   for (const f of readdirSync(cenaDir)) {
     if (/^cena-\d+\.jpg$/.test(f)) rmSync(join(cenaDir, f), { force: true });
   }
-  // 960px mantido: sonda mostrou que 1280px não melhora o qwen2.5vl:3b neste vídeo
+  // 960px mantido: sonda mostrou que 1280px não melhora a leitura neste vídeo
   // (frames problemáticos falham em qualquer resolução) e só custa tempo/tokens.
   const stderrCena = await rodarFFmpeg(['-hide_banner', '-y', '-i', caminho, '-vf',
     "select='gt(scene,0.35)',scale=960:-1,showinfo", '-vsync', 'vfr', join(cenaDir, 'cena-%04d.jpg')]);

@@ -8,8 +8,8 @@ Aplicação **local e gratuita** (Windows) que transforma gravações de tela de
 # 1) Instala dependências, Chromium, FFmpeg, Ollama e o modelo de visão
 .\scripts\install.ps1
 
-# 2) Se o Ollama acabou de ser instalado, baixe o modelo multimodal (GPU 6 GB: ~2 GB)
-ollama pull qwen2.5vl:3b
+# 2) Se o Ollama acabou de ser instalado, baixe o modelo multimodal (GPU 6 GB: ~3,4 GB)
+ollama pull gemma3:4b
 
 # 3) Sobe tudo e abre o dashboard
 .\scripts\start.ps1
@@ -25,7 +25,7 @@ Em desenvolvimento (hot-reload): terminal 1 `cd backend; npm run dev` (porta 300
 
 1. **Enviar vídeo** (MP4/WebM/MOV por seleção ou arrastar). O arquivo é salvo e **nenhuma análise começa sozinha**.
 2. **Processar frames**: FFmpeg extrai duração, áudio e frames representativos (amostragem por intervalo + mudança de cena), com timestamps.
-3. **Autorizar análise**: o Ollama local (modelo multimodal, ex.: `qwen2.5vl:3b`) descreve cada trecho separando *ação observada*, *interpretação*, *inferência* e *informação desconhecida*, com grau de confiança. Incerteza vira `necessita_revisao_humana`.
+3. **Autorizar análise**: o Ollama local (modelo multimodal, ex.: `gemma3:4b`) descreve cada trecho separando *ação observada*, *interpretação*, *inferência* e *informação desconhecida*, com grau de confiança. Incerteza vira `necessita_revisao_humana`.
 4. **Revisar no editor**: ajuste descrições/seletores, aprove ou rejeite etapas — nada é validado automaticamente.
 5. **Gerar a Skill**: `skills/<nome>/` com `SKILL.md`, `workflow.json`, `scripts/executar.ts` (Playwright com seletores semânticos), testes e screenshots de evidência.
 6. **Validar (manual)** e **executar**: modo teste (headless) ou assistido (navegador visível). Etapas sensíveis (pagamento, exclusão, envio…) exigem confirmação humana explícita.
@@ -52,7 +52,7 @@ SQLite embutido (`node:sqlite`, banco em `output/video2skill.db`). Sem APIs paga
 
 ## Configuração
 
-Copie `.env.example` para `.env` (o `install.ps1` já faz isso sem sobrescrever). Modelos padrão: `qwen2.5vl:3b` (visão + linguagem; cabe em GPUs de 6 GB). Alternativa mais leve: `moondream`. A tela **Configurações** também persiste ajustes em `config/app.json`.
+Copie `.env.example` para `.env` (o `install.ps1` já faz isso sem sobrescrever). Modelos padrão: `gemma3:4b` (visão + linguagem; cabe em GPUs de 6 GB). Fallback de visão: `moondream`. A tela **Configurações** também persiste ajustes em `config/app.json`.
 
 ## MCP
 

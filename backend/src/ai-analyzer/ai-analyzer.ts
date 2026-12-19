@@ -8,8 +8,8 @@ import type { FrameInfo } from '../video-processor/video-processor.js';
 
 const exec = promisify(execFile);
 // Ordem de sugestão no diagnóstico: gemma3 primeiro (sondado: grammar JSON estável e
-// leitura fiel de telas em português; qwen2.5vl quebra a gramática em telas densas).
-const MODELOS_VISAO = ['gemma3', 'qwen2.5vl', 'moondream', 'llava', 'bakllava', 'llama3.2-vision', 'minicpm-v', 'qwen3-vl'];
+// leitura fiel de telas em português); moondream é o fallback de legenda.
+const MODELOS_VISAO = ['gemma3', 'moondream'];
 
 export interface DiagnosticoOllama { online: boolean; url: string; modelos: string[]; modeloVisaoSugerido: string | null; erro?: string }
 
@@ -80,8 +80,8 @@ export async function transcrever(audioPath: string | null): Promise<{ texto: st
   }
 }
 
-// Etapa 1 (visão): qwen2.5vl:3b só funciona em telas reais com JSON CURTO por frame
-// (texto livre longo entra em loop; JSON longo derruba a gramática). Etapa 2: linguagem estrutura.
+// Etapa 1 (visão): JSON CURTO por frame (texto livre longo entra em loop;
+// gramática longa derruba o servidor). Etapa 2: linguagem estrutura.
 // O campo "mudanca" (vs. frame anterior) é o que permite reconstruir a sequência de ações.
 const PROMPT_DESCREVER = 'Analise esta captura de tela de um sistema web. Responda SOMENTE JSON curto, em português: {"sistema":"nome do sistema se visível","tela":"título ou nome da página atual","elementos":"principais botões e campos visíveis com seus textos literais, no máximo 20 palavras no total","mudanca":"o que mudou nesta tela em relação ao frame anterior descrito abaixo (se nenhum, escreva igual)","acao":"ação que o usuário parece estar fazendo nesta tela","confianca":0.5} Seja breve; leia os textos exatamente como aparecem; não invente textos que não aparecem; não inclua e-mails, senhas nem símbolos como @ ou #.';
 
@@ -98,7 +98,7 @@ async function descreverEstruturado(img: string, modelo: string, anterior: strin
 async function descreverFrame(frame: FrameInfo, modeloVisao: string, anterior = ''): Promise<string> {
   const img = readFileSync(frame.caminho).toString('base64');
   // Cadeia estruturada: modelo configurado → gemma3:4b (sondado: lê telas reais com
-  // gramática JSON estável em ~2s/frame, inclusive onde o qwen2.5vl quebra em HTTP 500).
+  // gramática JSON estável em ~2s/frame, inclusive nas telas densas que quebravam o modelo anterior).
   const candidatos = [...new Set([modeloVisao, 'gemma3:4b'])];
   let ultimoErro: unknown;
   for (const modelo of candidatos) {

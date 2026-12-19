@@ -35,7 +35,7 @@ export function loadConfig(): AppConfig {
   const base: AppConfig = {
     ollamaUrl: process.env.OLLAMA_URL ?? 'http://localhost:11434',
     // Visão e linguagem = gemma3:4b (sondado: JSON estruturado estável e leitura fiel de
-    // telas em português; qwen2.5vl:3b quebrava a gramática — HTTP 500 — em telas densas).
+    // telas em português).
     // A cadeia de fallback da visão (gemma3 → moondream) fica em descreverFrame.
     visionModel: process.env.OLLAMA_VISION_MODEL ?? 'gemma3:4b',
     textModel: process.env.OLLAMA_TEXT_MODEL ?? 'gemma3:4b',

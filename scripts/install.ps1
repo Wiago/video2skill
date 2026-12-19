@@ -40,14 +40,14 @@ Push-Location "$root\backend"; cmd /c "npm test"; $testExit = $LASTEXITCODE; Pop
 if ($testExit -ne 0) { Write-Host "AVISO: testes falharam (exit $testExit). Veja a saída acima." -ForegroundColor Yellow }
 
 Write-Host ""
-Write-Host "== Modelos Ollama (visao: qwen2.5vl:3b 3.2GB | linguagem: llama3.2:3b 2.0GB) ==" -ForegroundColor Cyan
+Write-Host "== Modelos Ollama (visao+linguagem: gemma3:4b 3.4GB | fallback: moondream 1.7GB) ==" -ForegroundColor Cyan
 if (Test-Cmd ollama) {
-  ollama pull qwen2.5vl:3b
-  ollama pull llama3.2:3b
+  ollama pull gemma3:4b
+  ollama pull moondream
   ollama list
 } else {
   Write-Host "Ollama foi instalado pelo winget mas esta sessao ainda nao enxerga o comando." -ForegroundColor Yellow
-  Write-Host "Abra um NOVO PowerShell e rode: ollama pull qwen2.5vl:3b; ollama pull llama3.2:3b"
+  Write-Host "Abra um NOVO PowerShell e rode: ollama pull gemma3:4b; ollama pull moondream"
 }
 Write-Host ""
 Write-Host "Instalacao concluida. Inicie com .\scripts\start.ps1 e acesse http://localhost:3000" -ForegroundColor Green
