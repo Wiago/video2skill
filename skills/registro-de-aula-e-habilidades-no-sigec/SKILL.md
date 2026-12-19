@@ -1,7 +1,7 @@
 # Registro de aula e habilidades no SIGEC
 
 > Skill gerada automaticamente pelo Video2Skill a partir de uma gravação de tela.
-> **Status: rascunho — revise cada etapa no editor antes de considerar validada.** Versão 33.
+> **Status: rascunho — revise cada etapa no editor antes de considerar validada.** Versão 34.
 
 ## Descrição
 Registrar a aula do dia no SIGEC e confirmar as habilidades efetivamente trabalhadas, marcando estratégias, avaliação e recursos aplicados.
@@ -101,12 +101,12 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - **Confiança da IA:** 0.85
 
 ### 8. Selecionar Disciplina e Período e aguardar o planejamento carregar
-- **Timestamp:** 30s – 38s
-- **Ação observada:** Re-seleção de Disciplina/Período dispara a busca do planejamento ("Buscando planejamento...") e monta o calendário DIA DA AULA
+- **Timestamp:** 24s – 30s
+- **Ação observada:** Select DISCIPLINA com valor de opção 1077 (Língua Portuguesa) e select PERÍODO com valor 2 (2º Trimestre); sistema busca o planejamento
 - **Elemento:** Selects Disciplina e Período
 - **Dados de entrada:** disciplina, periodo
-- **Resultado esperado:** Planejamento carregado e calendário DIA DA AULA exibido
-- **Resultado observado:** Calendário com dias destacados exibido
+- **Resultado esperado:** Sistema busca o planejamento e libera o calendário de dias letivos
+- **Resultado observado:** Seção DIA DA AULA com calendário de Agosto/2026
 - **Confiança da IA:** 0.85
 
 ### 9. Selecionar no calendário um dia em destaque (dia planejado da disciplina)
@@ -210,7 +210,7 @@ Não preencha dados fictícios em produção: informe valores reais a cada execu
 - Painel REGISTRO DIÁRIO DE AULA com selects Disciplina e Período
 - Disciplina selecionada; aguardar a página terminar de carregar antes do Período
 - Período selecionado e calendário de dias letivos carregado
-- Planejamento carregado e calendário DIA DA AULA exibido
+- Sistema busca o planejamento e libera o calendário de dias letivos
 - Selecionar um dia azul ainda não registrado (nunca um dia verde)
 - Exatamente 3 habilidades marcadas no dia, formando uma cadeia lógica (ex.: produção de texto → produção, edição e reescrita); ao longo do trimestre, todas as habilidades são utilizadas seguindo essa lógica
 - Qualquer subconjunto de estratégias pode ser marcado; não há padrão nem obrigação de repetir de uma a duas por dia

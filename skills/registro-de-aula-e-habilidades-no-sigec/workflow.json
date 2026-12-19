@@ -231,20 +231,20 @@
     },
     {
       "numero": 8,
-      "timestamp_inicial": 30,
-      "timestamp_final": 38,
+      "timestamp_inicial": 24,
+      "timestamp_final": 30,
       "descricao": "Selecionar Disciplina e Período e aguardar o planejamento carregar",
-      "acao_observada": "Re-seleção de Disciplina/Período dispara a busca do planejamento (\"Buscando planejamento...\") e monta o calendário DIA DA AULA",
-      "interpretacao": "Etapa de confirmação: garante o carregamento do planejamento antes do calendário",
-      "inferencia": "A seleção via JS pode não disparar a busca do SIGEC; repetir a seleção (selectOption) assegura o carregamento.",
+      "acao_observada": "Select DISCIPLINA com valor de opção 1077 (Língua Portuguesa) e select PERÍODO com valor 2 (2º Trimestre); sistema busca o planejamento",
+      "interpretacao": "",
+      "inferencia": "Os selects aceitam o valor da opção (value) ou o texto visível (label); o runner tenta label e depois valor.",
       "informacao_desconhecida": "",
       "elemento_utilizado": "Selects Disciplina e Período",
       "dados_entrada": {
-        "disciplina": "{{disciplina}}",
-        "periodo": "{{periodo}}"
+        "disciplina": "Língua Portuguesa",
+        "periodo": "2º Trimestre"
       },
-      "resultado_esperado": "Planejamento carregado e calendário DIA DA AULA exibido",
-      "resultado_observado": "Calendário com dias destacados exibido",
+      "resultado_esperado": "Sistema busca o planejamento e libera o calendário de dias letivos",
+      "resultado_observado": "Seção DIA DA AULA com calendário de Agosto/2026",
       "confianca": 0.85,
       "opcional": false,
       "necessita_revisao_humana": false,
@@ -538,5 +538,5 @@
       "obrigatorio": false
     }
   ],
-  "versao": 33
+  "versao": 34
 }

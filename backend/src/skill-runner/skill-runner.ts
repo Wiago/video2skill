@@ -113,11 +113,15 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
       // trazer a seção DIA DA AULA para a vista e esperar o TÍTULO do calendário
       // (elemento cujo texto é exatamente "Mês AAAA") — regex no corpo inteiro casava outros meses da página.
       // A seção pode nem existir no DOM antes da rolagem: rolar janela/contêineres até o título aparecer.
+      let vaziosSeguidos = 0;
       for (let tentativa = 0; tentativa < 30; tentativa++) {
         // Sessão REST expirada: a busca do planejamento responde "precisa estar logado"
         // e a tela mostra "Nenhum planejamento encontrado" — falhar rápido com a orientação.
+        // Exigir 3 leituras seguidas: a mensagem de uma busca anterior não pode abortar
+        // enquanto a busca atual ainda está em voo ("Buscando planejamento...").
         const vazio = await page.evaluate(() => /Nenhum planejamento encontrado/i.test(document.body.innerText)).catch(() => false);
-        if (vazio) throw new Error('diaCalendario: nenhum planejamento retornou (sessão do SIGEC expirada — rode em modo assistida com login manual na janela)');
+        vaziosSeguidos = vazio ? vaziosSeguidos + 1 : 0;
+        if (vaziosSeguidos >= 3) throw new Error('diaCalendario: nenhum planejamento retornou (sessão do SIGEC expirada — rode em modo assistida com login manual na janela)');
         const achou = await page.evaluate((nomes) => {
           const rx = new RegExp(`^(${nomes.join('|')})\\s+\\d{4}$`, 'i');
           const h = [...document.querySelectorAll('*')].find((el) => rx.test(el.textContent?.trim() ?? '') && (el as HTMLElement).offsetParent !== null);
@@ -134,6 +138,7 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
         if (achou) break;
         await page.waitForTimeout(1000).catch(() => undefined);
       }
+      let nulosSeguidos = 0;
       for (let i = 0; i < 24; i++) {
         const atual = await page.evaluate((nomes) => {
           const rx = new RegExp(`^(${nomes.join('|')})\\s+(\\d{4})$`, 'i');
@@ -144,7 +149,12 @@ async function executarEtapa(page: Page, workflow: Workflow, idx: number, params
           const m2 = rx.exec(h.textContent?.trim() ?? '');
           return m2 ? nomes.findIndex((n) => n.toLowerCase() === m2[1].toLowerCase()) + 1 + Number(m2[2]) * 12 : null;
         }, MESES).catch(() => null);
-        if (atual === null) { await page.waitForTimeout(2000); continue; }
+        // Sem título por 5 leituras seguidas (~10 s): o planejamento não montou — não queimar o loop inteiro.
+        if (atual === null) {
+          if (++nulosSeguidos >= 5) throw new Error('diaCalendario: título do mês do calendário não apareceu (planejamento não carregou — sessão expirada? rode em modo assistida com login manual na janela)');
+          await page.waitForTimeout(2000); continue;
+        }
+        nulosSeguidos = 0;
         if (atual === alvo) break;
         const btn = page.getByRole('button', { name: atual < alvo ? '›' : '‹' }).first();
         if (await btn.count().catch(() => 0) === 0) break;

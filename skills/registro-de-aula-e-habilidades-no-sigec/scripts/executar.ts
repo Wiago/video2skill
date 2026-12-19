@@ -52,8 +52,8 @@ try {
   await page.getByLabel("Período").selectOption({ label: valorDe({"periodo":"2º Trimestre"}) }).catch(async () => { await page.getByLabel("Período").fill(valorDe({"periodo":"2º Trimestre"})); });
   await page.screenshot({ path: `evidence/step-07.png` });
 
-  // Etapa 8 (30s): Selecionar Disciplina e Período e aguardar o planejamento carregar
-  await page.getByLabel("Disciplina").selectOption({ label: valorDe({"disciplina":"{{disciplina}}","periodo":"{{periodo}}"}) }).catch(async () => { await page.getByLabel("Disciplina").fill(valorDe({"disciplina":"{{disciplina}}","periodo":"{{periodo}}"})); });
+  // Etapa 8 (24s): Selecionar Disciplina e Período e aguardar o planejamento carregar
+  await page.getByLabel("Disciplina").selectOption({ label: valorDe({"disciplina":"Língua Portuguesa","periodo":"2º Trimestre"}) }).catch(async () => { await page.getByLabel("Disciplina").fill(valorDe({"disciplina":"Língua Portuguesa","periodo":"2º Trimestre"})); });
   await page.screenshot({ path: `evidence/step-08.png` });
 
   // Etapa 9 (30s): Selecionar no calendário um dia em destaque (dia planejado da disciplina)
