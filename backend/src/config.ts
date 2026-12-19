@@ -34,11 +34,11 @@ const configFile = join(PATHS.config, 'app.json');
 export function loadConfig(): AppConfig {
   const base: AppConfig = {
     ollamaUrl: process.env.OLLAMA_URL ?? 'http://localhost:11434',
-    // Visão = gemma3:4b (sondado: JSON estruturado por frame estável e leitura fiel de
-    // telas em português; qwen2.5vl:3b quebrava a gramática — HTTP 500 — em telas do SIGEC);
-    // linguagem = llama3.2:3b. A cadeia de fallback (gemma3 → moondream) fica em descreverFrame.
+    // Visão e linguagem = gemma3:4b (sondado: JSON estruturado estável e leitura fiel de
+    // telas em português; qwen2.5vl:3b quebrava a gramática — HTTP 500 — em telas do SIGEC).
+    // A cadeia de fallback da visão (gemma3 → moondream) fica em descreverFrame.
     visionModel: process.env.OLLAMA_VISION_MODEL ?? 'gemma3:4b',
-    textModel: process.env.OLLAMA_TEXT_MODEL ?? 'llama3.2:3b',
+    textModel: process.env.OLLAMA_TEXT_MODEL ?? 'gemma3:4b',
     headless: process.env.PLAYWRIGHT_HEADLESS !== 'false',
   };
   try {
